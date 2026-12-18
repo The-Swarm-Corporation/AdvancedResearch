@@ -1,6 +1,7 @@
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
+from swarms.utils.output_types import OutputType
 
 DEFAULT_WORKER_MODEL_NAME = "gpt-5.4-mini"
 DEFAULT_WORKER_MAX_TOKENS = 3000
@@ -10,17 +11,6 @@ DEFAULT_EXA_SEARCH_NUM_RESULTS = 5
 DEFAULT_EXA_SEARCH_MAX_CHARACTERS = 1500
 DEFAULT_EXA_SEARCH_TYPE = "auto"
 
-OutputType = Literal[
-    "final",
-    "last",
-    "all",
-    "str",
-    "string",
-    "list",
-    "dict",
-    "json",
-    "markdown",
-]
 
 OUTPUT_TYPES = list(get_args(OutputType))
 
