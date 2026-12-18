@@ -1,73 +1,73 @@
-# Advanced Research Examples
+# AdvancedResearch Examples
 
-Examples are grouped by category. Each script is self-contained and runnable.
+Every script is self-contained, prints what it produces, and runs from the repository root.
+
+## Setup
+
+```bash
+uv sync                      # or: pip install advanced-research
+cp .env.example .env         # then add your keys
+```
+
+You need a key for your model provider (`OPENAI_API_KEY` for the default models, `ANTHROPIC_API_KEY` for Claude, and so on) and `EXA_API_KEY` for web search.
+
+```bash
+uv run python examples/getting_started/quickstart.py
+```
 
 ## Layout
 
 ```
 examples/
-├── basic/             # Getting started
-├── configuration/     # Models, tokens, output formats
-├── advanced/          # Batch, multi-loop, sessions
-├── use_cases/         # Domain-specific demos
-└── outputs/           # JSON exports when export_on=True
+├── getting_started/   # The first run, and watching the agents work
+├── configuration/     # Models, search depth, output formats
+├── workflows/         # Research rounds, batches, interactive chat
+├── results/           # Exporting sessions, usage and cost
+├── use_cases/         # Domain examples
+└── outputs/           # Where export_on=True writes session JSON
 ```
 
-## Basic
+## Getting started
 
-| Example | Description |
-|---------|-------------|
-| [`basic/basic_usage.py`](basic/basic_usage.py) | Simple research with minimal configuration |
-| [`basic/export_example.py`](basic/export_example.py) | Save research results to JSON |
-| [`basic/chat_demo.py`](basic/chat_demo.py) | Interactive chat interface demo |
+| Example | What it shows |
+|---------|---------------|
+| [`quickstart.py`](getting_started/quickstart.py) | Research one question and print the cited report |
+| [`watch_the_agents.py`](getting_started/watch_the_agents.py) | Print every agent's reply as it arrives (verbose=True) |
 
 ## Configuration
 
-| Example | Description |
-|---------|-------------|
-| [`configuration/advanced_config.py`](configuration/advanced_config.py) | Custom models, tokens, and multiple loops |
-| [`configuration/custom_models.py`](configuration/custom_models.py) | Different director/worker model setups |
-| [`configuration/output_formats.py`](configuration/output_formats.py) | JSON, markdown, and conversation history |
+| Example | What it shows |
+|---------|---------------|
+| [`choose_models.py`](configuration/choose_models.py) | Models for the lead and the subagents: OpenAI, Claude or mixed presets |
+| [`search_settings.py`](configuration/search_settings.py) | How many subagents, search rounds and Exa results (AdvancedResearchAdditionalConfig) |
+| [`output_formats.py`](configuration/output_formats.py) | One run rendered as the report, a message list, JSON and Markdown |
 
-## Advanced
+## Workflows
 
-| Example | Description |
-|---------|-------------|
-| [`advanced/batch_processing.py`](advanced/batch_processing.py) | Process multiple queries in batch |
-| [`advanced/multi_loop_research.py`](advanced/multi_loop_research.py) | Iterative research with refinement |
-| [`advanced/session_management.py`](advanced/session_management.py) | Session tracking and conversation management |
-| [`advanced/usage_tracking.py`](advanced/usage_tracking.py) | Tokens and Swarms/Exa cost via `get_usage()` |
+| Example | What it shows |
+|---------|---------------|
+| [`multi_round_research.py`](workflows/multi_round_research.py) | Let the lead run extra rounds for the gaps it finds (max_loops) |
+| [`manual_rounds.py`](workflows/manual_rounds.py) | Drive each round yourself with step() and choose the gaps |
+| [`batch_research.py`](workflows/batch_research.py) | Research several questions in a row with batched_run() |
+| [`interactive_chat.py`](workflows/interactive_chat.py) | Ask questions in the terminal, with follow-ups that build on the last answer |
 
-## Use Cases
+## Results
 
-| Example | Description |
-|---------|-------------|
-| [`use_cases/financial_example.py`](use_cases/financial_example.py) | Financial / investment research demo |
+| Example | What it shows |
+|---------|---------------|
+| [`export_session.py`](results/export_session.py) | Save a session to JSON and load it back with ResearchExport |
+| [`usage_and_cost.py`](results/usage_and_cost.py) | Tokens and cost of every agent call and Exa search |
 
-## Quick Start
+## Use cases
 
-```bash
-# Prerequisites: pip install advanced-research
-# Set your model provider key (e.g. OPENAI_API_KEY) and EXA_API_KEY in .env
-
-python examples/basic/basic_usage.py
-python examples/basic/export_example.py
-python examples/configuration/advanced_config.py
-python examples/advanced/batch_processing.py
-python examples/advanced/usage_tracking.py
-python examples/use_cases/financial_example.py
-```
-
-## Prerequisites
-
-1. **Installed the package**: `pip install advanced-research`
-2. **API keys** in the environment or `.env`:
-   - Your model provider key, such as `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`: every agent is a swarms `Agent` that calls the provider directly
-   - `EXA_API_KEY` — web search for the subagents
+| Example | What it shows |
+|---------|---------------|
+| [`financial_research.py`](use_cases/financial_research.py) | Compare companies for an investment thesis |
+| [`medical_research.py`](use_cases/medical_research.py) | Review the clinical evidence on treatments |
 
 ## Notes
 
-- Examples are designed to run independently
-- Models and token limits are set on `AdvancedResearch(...)`, not via env vars
-- With `export_on=True`, results are written under `examples/outputs/`
-- Use `verbose=True` to print every agent reply to the console
+- Every `run()` starts a fresh session. To build on an earlier answer, pass it along with the next question, as `workflows/interactive_chat.py` does.
+- Each run makes several model calls and Exa searches. The examples print what a run cost; `configuration/search_settings.py` and `workflows/multi_round_research.py` cost more than the rest.
+- `configuration/choose_models.py` takes a preset name: `openai` (the default), `claude` or `mixed`.
+- `use_cases/` reports are research summaries, not financial or medical advice.
