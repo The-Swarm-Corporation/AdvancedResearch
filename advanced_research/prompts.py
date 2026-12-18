@@ -1,13 +1,3 @@
-"""Prompts for the lead researcher, the search subagents, the report
-synthesis and the citation pass.
-
-They follow the principles in Anthropic's "How we built our multi-agent
-research system": teach the lead agent to delegate with clear task
-boundaries, scale effort to query complexity, search wide then narrow,
-prefer primary sources, and cite only what the sources support.
-"""
-
-
 def get_orchestrator_prompt(max_subagents: int = 5) -> str:
     """Prompt for the lead researcher that plans the research and
     delegates subtasks to parallel search subagents."""

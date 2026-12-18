@@ -1,11 +1,3 @@
-"""Pydantic models for everything that goes into and comes out of a
-research run.
-
-Inputs are the settings and the task a run starts from. Agent outputs are
-the JSON objects the prompts ask each agent to return. Run outputs are the
-sources, usage, step results and export file a run produces.
-"""
-
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field

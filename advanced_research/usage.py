@@ -1,10 +1,3 @@
-"""Cost and usage tracking for a research run.
-
-Token counts come from each swarms Agent call and are priced from the
-model backend's price list. Exa searches are priced from Exa's published
-rates. UsageTracker collects both for one run.
-"""
-
 import threading
 from typing import Any
 
@@ -13,7 +6,6 @@ from swarms.utils import llm_backend
 from advanced_research.schemas import DEFAULT_EXA_SEARCH_TYPE
 
 # Exa /search pricing (USD per 1k requests). Base covers up to 10 results;
-# contents for those results are included. See https://exa.ai/docs/admin/pricing
 EXA_SEARCH_BASE_PER_1K = {
     "lite": 4.0,
     "instant": 4.0,
