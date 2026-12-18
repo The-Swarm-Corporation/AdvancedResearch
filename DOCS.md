@@ -8,6 +8,7 @@
   - [Methods](#methods)
   - [Attributes](#attributes)
 - [Functions](#functions)
+- [Usage Tracking](#usage-tracking)
 - [Types and Enums](#types-and-enums)
 - [Configuration Examples](#configuration-examples)
 - [Error Handling](#error-handling)
@@ -16,9 +17,9 @@
 
 ## Overview
 
-AdvancedResearch implements the orchestrator-worker pattern from Anthropic's ["How we built our multi-agent research system"](https://www.anthropic.com/research/multi-agent-research-system) on two APIs:
+AdvancedResearch implements the orchestrator-worker pattern from Anthropic's ["How we built our multi-agent research system"](https://www.anthropic.com/research/multi-agent-research-system) on the Swarms framework and one API:
 
-- **Swarms API** (`https://api.swarms.world/v1/agent/completions`) runs every agent: the lead researcher, the search subagents and the citation agent.
+- **Swarms framework** (`pip install swarms`) runs every agent: the lead researcher, the search subagents and the citation agent are each a stateless swarms `Agent` that runs in your process and calls the model provider directly.
 - **Exa** (`https://api.exa.ai/search`) is the web search the subagents use.
 
 A run goes through four stages:
@@ -41,10 +42,10 @@ from advanced_research import AdvancedResearch
 | `id` | `str \| None` | new id per instance | Session id, used for the export file name |
 | `name` | `str` | `"Advanced Research"` | Name of the research system |
 | `description` | `str` | `"Advanced Research"` | Description of the research system |
-| `worker_model_name` | `str` | `"gpt-5.4-mini"` | Swarms API model for the search subagents |
+| `worker_model_name` | `str` | `"gpt-5.4-mini"` | Model for the search subagents: any model name the swarms `Agent` accepts |
 | `worker_max_tokens` | `int` | `3000` | Maximum output tokens per subagent call |
 | `director_agent_name` | `str` | `"Director-Agent"` | Name of the lead researcher |
-| `director_model_name` | `str` | `"gpt-5.5"` | Swarms API model for planning, the report and the citation pass |
+| `director_model_name` | `str` | `"gpt-5.5"` | Model for planning, the report and the citation pass |
 | `director_max_tokens` | `int` | `4000` | Maximum output tokens for the report and citation calls (planning uses at most 2000) |
 | `output_type` | `str` | `"final"` | What `run()` returns; see [Output types](#output-types) |
 | `max_loops` | `int` | `1` | Most research rounds. The lead stops early when the report has no gaps worth another round |
@@ -70,7 +71,7 @@ print(report)
 usage = research.get_usage()
 print(
     f"Total ${usage['total_cost_usd']:.4f} "
-    f"(Swarms ${usage['swarms_cost_usd']:.4f}, Exa ${usage['exa_cost_usd']:.4f})"
+    f"(models ${usage['swarms_cost_usd']:.4f}, Exa ${usage['exa_cost_usd']:.4f})"
 )
 print(
     f"Tokens in/out: {usage['input_tokens']}/{usage['output_tokens']}"
@@ -85,16 +86,16 @@ Return token and cost attribution for the current run:
 
 | Field | Description |
 |-------|-------------|
-| `input_tokens` | Sum of Swarms `usage.input_tokens` |
-| `output_tokens` | Sum of Swarms `usage.output_tokens` |
-| `total_tokens` | Sum of Swarms `usage.total_tokens` |
-| `swarms_calls` | Number of Swarms agent completions |
-| `swarms_cost_usd` | Sum of Swarms `usage.total_cost` |
+| `input_tokens` | Input tokens over every agent call, as the provider reported them (`Agent.usage`) |
+| `output_tokens` | Output tokens over every agent call |
+| `total_tokens` | `input_tokens + output_tokens` |
+| `swarms_calls` | Number of agent calls |
+| `swarms_cost_usd` | Estimated model cost: each call's tokens priced from the swarms model backend's price list, cached input at the cache-read rate. A model missing from the list counts as 0 |
 | `exa_searches` | Number of Exa `/search` requests |
 | `exa_results` | Total Exa results returned |
 | `exa_cost_usd` | Estimated Exa cost (`auto` = $7/1k requests up to 10 results, +$1/1k per extra result) |
 | `total_cost_usd` | `swarms_cost_usd + exa_cost_usd` |
-| `calls` | Per-call list attributing each Swarms agent stage and each Exa search |
+| `calls` | Per-call list attributing each agent stage and each Exa search |
 
 #### `step(task, img=None, previous_report=None, gaps=None) -> dict`
 
@@ -126,8 +127,8 @@ Return the accepted `output_type` values.
 | `conversation` | `Conversation` | The session history: the query, each plan, each subagent's findings, the final report |
 | `sources` | `SourceRegistry` | Every source found, numbered; `sources.sources` is the list in citation order |
 | `worker_results` | `List[dict]` | Each subagent's objective, findings, key facts, conflicts, searches, source numbers, confidence, cost and nested `usage` |
-| `total_cost` | `float` | Combined Swarms API + estimated Exa search cost for the session in USD |
-| `usage_tracker` | `UsageTracker` | Per-call Swarms and Exa usage; prefer `get_usage()` |
+| `total_cost` | `float` | Combined estimated model + Exa search cost for the session in USD |
+| `usage_tracker` | `UsageTracker` | Per-call agent and Exa usage; prefer `get_usage()` |
 | `config` | `AdvancedResearchAdditionalConfig` | The settings the subagents use |
 
 ## Functions
@@ -136,7 +137,7 @@ All are in `advanced_research.main`.
 
 ### `swarms_agent(agent_name, system_prompt, task, model_name, max_tokens, img=None, max_loops=1) -> (str, dict)`
 
-Run one agent on the Swarms API and return its reply text and a usage dict (`input_tokens`, `output_tokens`, `total_tokens`, `total_cost`, `calls`).
+Run one call of a fresh, stateless swarms `Agent` (no persistent memory, no autosave, no console output) and return its reply text and a usage dict (`input_tokens`, `output_tokens`, `total_tokens`, `total_cost`, `calls`). Any error from the model call is raised as `ResearchAPIError`.
 
 ### `exa_search(query, num_results, max_characters, search_type="auto") -> (List[dict], dict)`
 
@@ -170,6 +171,22 @@ Return a session id like `AdvancedResearch-<uuid>-time-<YYYYMMDDHHMMSS>`.
 
 Write `data` to a JSON file, merging into the file's existing object if it has one.
 
+
+## Usage Tracking
+
+Cost and usage tracking lives in `advanced_research.usage`. `UsageTracker`, `estimate_model_cost` and `estimate_exa_search_cost` can also be imported from `advanced_research`.
+
+### `UsageTracker`
+
+Thread-safe tracker for one run. `record_swarms(agent_name, usage, model_name=None, stage=None)` records an agent call, `record_exa(query, search_type, num_results_requested, num_results_returned, cost)` records an Exa search, `merge_worker(usage)` folds in a subagent's tracker summary, and `summary()` returns the totals that `get_usage()` reports.
+
+### `estimate_model_cost(model_name, input_tokens, output_tokens, cached_tokens=0) -> float`
+
+Estimate one call's cost in USD from the swarms model backend's price list. Cached input tokens are priced at the cache-read rate when the model has one. A model missing from the list returns `0.0`.
+
+### `estimate_exa_search_cost(num_results, search_type="auto") -> float`
+
+Estimate one Exa `/search` request's cost in USD: the base price for the search type (`EXA_SEARCH_BASE_PER_1K`, per 1k requests, covering up to 10 results) plus `EXA_EXTRA_RESULT_PER_1K` for each result above 10.
 ## Types and Enums
 
 ### Output types
@@ -199,7 +216,7 @@ config = AdvancedResearchAdditionalConfig(
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `worker_model_name` | `"gpt-5.4-mini"` | Swarms API model for the subagents |
+| `worker_model_name` | `"gpt-5.4-mini"` | Model for the subagents |
 | `worker_max_tokens` | `3000` | Maximum output tokens per subagent call |
 | `exa_search_num_results` | `5` | Results per Exa search |
 | `exa_search_max_characters` | `1500` | Page-text characters kept per result |
@@ -207,6 +224,38 @@ config = AdvancedResearchAdditionalConfig(
 | `max_subagents` | `5` | Most subagents per research round |
 
 The constructor's `worker_model_name` and `worker_max_tokens` override the config's values.
+
+### Schemas
+
+`advanced_research/schemas.py` holds a Pydantic model for every input and output of a run. All of them can be imported from `advanced_research`. The run itself still passes plain dicts; validate one with `Model.model_validate(data)`.
+
+| Model | What it describes |
+|-------|-------------------|
+| `AdvancedResearchConfig` | The `AdvancedResearch` constructor arguments, one field each |
+| `AdvancedResearchAdditionalConfig` | Subagent and search settings (above) |
+| `ResearchTask` | The arguments of `run()`: `task` and `img` |
+| `Subtask` | One subagent's assignment: `objective`, `search_queries`, `output_format`, `boundaries` |
+| `ResearchPlan` | The lead researcher's plan: `complexity`, `strategy`, `subtasks` |
+| `SubagentFindings` | A subagent's reply each search round: findings, key facts, conflicts, follow-up queries, confidence, coverage |
+| `ResearchDecision` | The `needs_more_research` and `gaps` block after each report |
+| `SearchResult` | One Exa result, also stored as a numbered source |
+| `AgentCallUsage` | Tokens and estimated cost of an agent call |
+| `AgentCallRecord` | One agent call in the usage breakdown, with its agent, model and stage |
+| `ExaSearchUsage` | One Exa search in the usage breakdown |
+| `UsageSummary` | What `get_usage()` returns |
+| `SubagentResult` | One subagent's result for its subtask |
+| `StepResult` | What `step()` returns |
+| `ConversationMessage` | One message in the run's history |
+| `ResearchExport` | The JSON file `export_on=True` writes |
+
+```python
+from advanced_research import AdvancedResearch, UsageSummary
+
+research = AdvancedResearch()
+research.run("What changed in EU AI Act obligations this year?")
+usage = UsageSummary.model_validate(research.get_usage())
+print(usage.total_cost_usd)
+```
 
 ## Configuration Examples
 
@@ -236,7 +285,7 @@ research = AdvancedResearch(
 report = research.run("Compare national AI safety institutes: mandates, budgets and output so far")
 ```
 
-More subagents, rounds and results mean more Swarms API calls and Exa searches, so a run costs more and takes longer.
+More subagents, rounds and results mean more model calls and Exa searches, so a run costs more and takes longer.
 
 ### Batch Processing Setup
 
@@ -257,11 +306,10 @@ history = research.run("What changed in EU AI Act obligations this year?")
 
 ## Error Handling
 
-API failures raise `advanced_research.main.ResearchAPIError` with the service, status and response text.
+Model and Exa failures raise `advanced_research.main.ResearchAPIError`: for a model call it names the agent and model, for Exa it gives the status and response text.
 
-- **Missing keys.** `SWARMS_API_KEY` or `EXA_API_KEY` not set raises `ResearchAPIError` naming the variable.
-- **Retries.** Connection errors, 429s and short-lived 500, 502 and 503 responses are retried up to 3 times with backoff.
-- **The 30-second limit.** A Swarms API request ends after 30 seconds. A 503 or 504 after that long is not retried, because it would run the same slow call again; the error suggests a faster model or a lower `max_tokens`.
+- **Missing keys.** `EXA_API_KEY` not set raises `ResearchAPIError` naming the variable. A missing model provider key fails the agent call that needs it, raised as `ResearchAPIError`.
+- **Retries.** Exa connection errors, 429s and 500, 502, 503 and 504 responses are retried up to 3 times with backoff. Model calls are retried by the swarms `Agent` itself (3 attempts, with backoff on rate limits).
 - **A failing subagent** doesn't stop the run: its result carries the error and the report notes the gap.
 - **A failing citation pass** keeps the report's existing citations.
 - **Unparseable replies.** A plan with no usable subtasks falls back to one subtask for the whole query, and a subagent reply that isn't JSON is used as plain findings.
@@ -269,15 +317,14 @@ API failures raise `advanced_research.main.ResearchAPIError` with the service, s
 ## Environment Variables
 
 ```bash
-SWARMS_API_KEY="..."   # https://swarms.world/platform/api-keys
+OPENAI_API_KEY="..."   # the key for each model provider you use: ANTHROPIC_API_KEY, GROQ_API_KEY, ...
 EXA_API_KEY="..."      # https://dashboard.exa.ai/api-keys
 
 # Optional
-SWARMS_BASE_URL="https://api.swarms.world"
 EXA_BASE_URL="https://api.exa.ai"
 ```
 
-Models and token limits are constructor arguments on `AdvancedResearch` (and Exa search size is on `AdvancedResearchAdditionalConfig`), not environment variables. Any model from `GET https://api.swarms.world/v1/models/available` works for either role.
+Models and token limits are constructor arguments on `AdvancedResearch` (and Exa search size is on `AdvancedResearchAdditionalConfig`), not environment variables. Any model name the swarms `Agent` accepts works for either role, such as `gpt-5.4-mini`, `claude-sonnet-5` or `groq/llama-3.3-70b-versatile`.
 
 ## File Outputs
 

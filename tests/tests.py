@@ -1,12 +1,15 @@
-"""Offline tests for advanced_research.main. The Swarms API and Exa are
+"""Offline tests for advanced_research.main. The swarms Agent and Exa are
 replaced with fakes, so no keys or network are needed."""
 
+import inspect
 import json
+from typing import ClassVar
 
 import httpx
 import pytest
 
 import advanced_research.main as m
+from advanced_research import usage as usage_tracking
 from advanced_research.main import (
     AdvancedResearch,
     AdvancedResearchAdditionalConfig,
@@ -20,6 +23,13 @@ from advanced_research.main import (
     execute_worker_search_agents,
     generate_id,
     run_agent,
+)
+from advanced_research.schemas import (
+    AdvancedResearchConfig,
+    ResearchExport,
+    StepResult,
+    SubagentResult,
+    UsageSummary,
 )
 
 
@@ -35,7 +45,6 @@ def make_result(url, title="Title", text="Page text"):
 
 @pytest.fixture(autouse=True)
 def keys(monkeypatch):
-    monkeypatch.setenv("SWARMS_API_KEY", "sk-test")
     monkeypatch.setenv("EXA_API_KEY", "exa-test")
 
 
@@ -104,83 +113,132 @@ def test_references_list_only_known_cited_sources():
     assert references == "[2] B, 2026-01-02. https://b"
 
 
-def test_swarms_agent_sends_the_agent_config_and_reads_its_reply(
-    monkeypatch,
-):
-    sent = {}
+class FakeAgent:
+    """Stands in for swarms.Agent: records its settings, returns a reply."""
 
-    def fake_post(url, headers, json, timeout):
-        sent.update(url=url, headers=headers, body=json)
-        return httpx.Response(
-            200,
-            json={
-                "outputs": [
-                    {"role": "user", "content": "task"},
-                    {"role": "Planner", "content": [{"tool": 1}]},
-                    {"role": "Planner", "content": "the answer"},
-                ],
-                "usage": {
-                    "input_tokens": 12,
-                    "output_tokens": 8,
-                    "total_tokens": 20,
-                    "total_cost": 0.01,
-                },
-            },
-        )
+    built: ClassVar[list] = []
+    reply = "the answer"
 
-    monkeypatch.setattr(m.httpx, "post", fake_post)
-    text, usage = m.swarms_agent(
-        "Planner", "sys", "task", model_name="gpt-5.5", max_tokens=50
-    )
-    assert text == "the answer"
-    assert usage["input_tokens"] == 12
-    assert usage["output_tokens"] == 8
-    assert usage["total_tokens"] == 20
-    assert usage["total_cost"] == 0.01
-    assert sent["url"].endswith("/v1/agent/completions")
-    assert sent["headers"]["x-api-key"] == "sk-test"
-    assert sent["body"]["agent_config"]["model_name"] == "gpt-5.5"
-    assert sent["body"]["agent_config"]["max_tokens"] == 50
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.usage = {
+            "input_tokens": 1000,
+            "output_tokens": 200,
+            "cached_tokens": 400,
+            "total_tokens": 1200,
+        }
+        FakeAgent.built.append(self)
+
+    def run(self, task, img=None):
+        self.task, self.img = task, img
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return self.reply
 
 
-def test_missing_key_is_a_clear_error(monkeypatch):
-    monkeypatch.delenv("SWARMS_API_KEY")
-    with pytest.raises(ResearchAPIError, match="SWARMS_API_KEY"):
-        m.swarms_agent("A", "sys", "task")
+PRICES = {
+    "priced": {
+        "input_cost_per_token": 1e-6,
+        "output_cost_per_token": 1e-5,
+        "cache_read_input_token_cost": 1e-7,
+    },
+    "no-cache-rate": {
+        "input_cost_per_token": 1e-6,
+        "output_cost_per_token": 1e-5,
+    },
+}
 
 
-def test_gateway_timeout_is_not_retried(monkeypatch):
-    calls = []
-    clock = iter([0.0, 30.0])
-    monkeypatch.setattr(m.time, "monotonic", lambda: next(clock))
+def fake_model_info(model_name):
+    if model_name not in PRICES:
+        raise KeyError(model_name)
+    return PRICES[model_name]
+
+
+@pytest.fixture
+def fake_agent(monkeypatch):
+    FakeAgent.built = []
+    FakeAgent.reply = "the answer"
+    monkeypatch.setattr(m, "Agent", FakeAgent)
     monkeypatch.setattr(
-        m.httpx,
-        "post",
-        lambda *a, **k: calls.append(1) or httpx.Response(503),
+        usage_tracking.llm_backend, "get_model_info", fake_model_info
     )
-    with pytest.raises(ResearchAPIError, match="30-second"):
-        m.swarms_agent("A", "sys", "task")
-    assert len(calls) == 1
+    return FakeAgent
 
 
-def test_rate_limit_is_retried(monkeypatch):
+def test_swarms_agent_runs_a_stateless_agent_and_prices_its_usage(
+    fake_agent,
+):
+    text, usage = m.swarms_agent(
+        "Planner",
+        "sys",
+        "task",
+        model_name="priced",
+        max_tokens=50,
+        img="chart.png",
+    )
+    agent = fake_agent.built[0]
+    assert text == "the answer"
+    assert (agent.task, agent.img) == ("task", "chart.png")
+    assert agent.kwargs["agent_name"] == "Planner"
+    assert agent.kwargs["system_prompt"] == "sys"
+    assert agent.kwargs["model_name"] == "priced"
+    assert agent.kwargs["max_tokens"] == 50
+    assert agent.kwargs["persistent_memory"] is False
+    assert agent.kwargs["autosave"] is False
+    assert agent.kwargs["print_on"] is False
+    assert usage["input_tokens"] == 1000
+    assert usage["output_tokens"] == 200
+    assert usage["total_tokens"] == 1200
+    assert usage["calls"] == 1
+    assert usage["total_cost"] == pytest.approx(
+        600 * 1e-6 + 400 * 1e-7 + 200 * 1e-5
+    )
+
+
+@pytest.mark.parametrize(
+    "model_name, cached, expected",
+    [
+        ("priced", 0, 1000 * 1e-6 + 200 * 1e-5),
+        ("priced", 400, 600 * 1e-6 + 400 * 1e-7 + 200 * 1e-5),
+        ("no-cache-rate", 400, 1000 * 1e-6 + 200 * 1e-5),
+        ("unknown-model", 0, 0.0),
+    ],
+)
+def test_estimate_model_cost(
+    fake_agent, model_name, cached, expected
+):
+    assert usage_tracking.estimate_model_cost(
+        model_name, 1000, 200, cached
+    ) == pytest.approx(expected)
+
+
+def test_agent_failure_is_a_research_error(fake_agent):
+    fake_agent.reply = RuntimeError("provider down")
+    with pytest.raises(
+        ResearchAPIError, match="Planner.*provider down"
+    ):
+        m.swarms_agent("Planner", "sys", "task")
+
+
+def test_exa_rate_limit_is_retried(monkeypatch):
     responses = iter(
         [
             httpx.Response(429),
-            httpx.Response(
-                200,
-                json={
-                    "outputs": [{"role": "A", "content": "ok"}],
-                    "usage": {"total_cost": 0},
-                },
-            ),
+            httpx.Response(200, json={"results": []}),
         ]
     )
     monkeypatch.setattr(m.time, "sleep", lambda s: None)
     monkeypatch.setattr(
         m.httpx, "post", lambda *a, **k: next(responses)
     )
-    assert m.swarms_agent("A", "sys", "task")[0] == "ok"
+    assert m.exa_search("query")[0] == []
+
+
+def test_missing_exa_key_is_a_clear_error(monkeypatch):
+    monkeypatch.delenv("EXA_API_KEY")
+    with pytest.raises(ResearchAPIError, match="EXA_API_KEY"):
+        m.exa_search("query")
 
 
 def test_exa_search_requests_text_and_parses_results(monkeypatch):
@@ -291,7 +349,7 @@ def test_execute_worker_search_agents_returns_text(monkeypatch):
 
 
 def fake_pipeline(monkeypatch, synthesis_replies):
-    """Fake Exa and every Swarms API agent for a full run."""
+    """Fake Exa and every agent call for a full run."""
     monkeypatch.setattr(
         m,
         "exa_search",
@@ -304,9 +362,11 @@ def fake_pipeline(monkeypatch, synthesis_replies):
         calls.append(agent_name)
         if "Lead Researcher in a multi-agent" in system_prompt:
             return (
-                ('{"complexity": "comparison", "subtasks": ['
-                '{"objective": "o1", "search_queries": ["s1"]},'
-                '{"objective": "o2", "search_queries": ["s2"]}]}'),
+                (
+                    '{"complexity": "comparison", "subtasks": ['
+                    '{"objective": "o1", "search_queries": ["s1"]},'
+                    '{"objective": "o2", "search_queries": ["s2"]}]}'
+                ),
                 0.1,
             )
         if "Research Subagent" in system_prompt:
@@ -388,3 +448,20 @@ def test_output_types(monkeypatch):
 def test_run_requires_a_task():
     with pytest.raises(ValueError):
         AdvancedResearch().run()
+
+
+def test_run_outputs_match_the_schemas(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    fake_pipeline(monkeypatch, ["Report [1]", "Report [1]"])
+    research = AdvancedResearch(export_on=True)
+    research.run("query")
+
+    export_file = next((tmp_path / "examples" / "outputs").iterdir())
+    ResearchExport.model_validate_json(export_file.read_text())
+    UsageSummary.model_validate(research.get_usage())
+    for result in research.worker_results:
+        SubagentResult.model_validate(result)
+    StepResult.model_validate(research.step("query"))
+    assert set(AdvancedResearchConfig.model_fields) == set(
+        inspect.signature(AdvancedResearch).parameters
+    )

@@ -1,27 +1,26 @@
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.12.23,<0.13"]
+build-backend = "uv_build"
 
-[tool.poetry]
+[project]
 name = "advanced-research"
-version = "0.4.0"
-description = "Multi-agent web research on the Swarms API and Exa search: an implementation of Anthropic's orchestrator-worker research pattern"
+version = "0.5.0"
+description = "Multi-agent web research on the Swarms framework and Exa search: an implementation of Anthropic's orchestrator-worker research pattern"
 license = "MIT"
-authors = ["Kye Gomez <kye@swarms.world>"]
+license-files = ["LICENSE"]
+authors = [{ name = "Kye Gomez", email = "kye@swarms.world" }]
 readme = "README.md"
-homepage = "https://github.com/The-Swarm-Corporation/AdvancedResearch"
-repository = "https://github.com/The-Swarm-Corporation/AdvancedResearch"
-documentation = "https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/Docs.md"
+requires-python = ">=3.10"
 keywords = [
-    "artificial intelligence", 
-    "multi-agent systems", 
-    "research automation", 
-    "anthropic", 
+    "artificial intelligence",
+    "multi-agent systems",
+    "research automation",
+    "anthropic",
     "orchestrator-worker pattern",
     "parallel execution",
     "web search",
     "citation generation",
-    "llm-as-judge"
+    "llm-as-judge",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -30,28 +29,39 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
     "Topic :: Text Processing :: Markup :: Markdown",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12"
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "swarms",
+    "httpx",
+    "loguru",
+    "orjson",
+    "pydantic>=2",
+    "python-dotenv",
 ]
 
-[tool.poetry.dependencies]
-python = ">=3.10"
-httpx = "*"
-loguru = "*"
-orjson = "*"
-pydantic = ">=2"
-python-dotenv = "*"
+[project.urls]
+Homepage = "https://github.com/The-Swarm-Corporation/AdvancedResearch"
+Repository = "https://github.com/The-Swarm-Corporation/AdvancedResearch"
+Documentation = "https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/DOCS.md"
 
-[tool.poetry.group.dev.dependencies]
-black = "*"
-ruff = "*"
-mypy = "*"
-pytest = "*"
+[dependency-groups]
+dev = [
+    "black",
+    "ruff",
+    "mypy",
+    "pytest",
+]
 
+[tool.uv.build-backend]
+module-name = "advanced_research"
+module-root = ""
 
-
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "tests.py"]
 
 [tool.ruff]
 line-length = 70
@@ -74,6 +84,3 @@ exclude = '''
   | docs
 )/
 '''
-
-
-
