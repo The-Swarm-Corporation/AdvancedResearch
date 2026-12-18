@@ -314,14 +314,3 @@ If you use this work in your research, please cite both the original paper and t
 }
 ```
 
-
-
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/The-Swarm-Corporation/AdvancedResearch/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/The-Swarm-Corporation/AdvancedResearch/discussions)
-- **Community**: [Join our Discord](https://discord.gg/EamjgSaEQf)
-
-<p align="center">
-  <strong>Built on the <a href="https://github.com/kyegomez/swarms">Swarms framework</a> and <a href="https://exa.ai">Exa</a></strong>
-</p>
