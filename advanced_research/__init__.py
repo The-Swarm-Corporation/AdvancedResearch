@@ -1,15 +1,51 @@
 from advanced_research.main import (
     AdvancedResearch,
+    execute_worker_search_agents,
+)
+from advanced_research.schemas import (
     AdvancedResearchAdditionalConfig,
+    AdvancedResearchConfig,
+    AgentCallRecord,
+    AgentCallUsage,
+    ConversationMessage,
+    ExaSearchUsage,
+    ResearchDecision,
+    ResearchExport,
+    ResearchPlan,
+    ResearchTask,
+    SearchResult,
+    StepResult,
+    SubagentFindings,
+    SubagentResult,
+    Subtask,
+    UsageSummary,
+)
+from advanced_research.usage import (
     UsageTracker,
     estimate_exa_search_cost,
-    execute_worker_search_agents,
+    estimate_model_cost,
 )
 
 __all__ = [
     "AdvancedResearch",
     "AdvancedResearchAdditionalConfig",
+    "AdvancedResearchConfig",
+    "AgentCallRecord",
+    "AgentCallUsage",
+    "ConversationMessage",
+    "ExaSearchUsage",
+    "ResearchDecision",
+    "ResearchExport",
+    "ResearchPlan",
+    "ResearchTask",
+    "SearchResult",
+    "StepResult",
+    "SubagentFindings",
+    "SubagentResult",
+    "Subtask",
+    "UsageSummary",
     "UsageTracker",
     "estimate_exa_search_cost",
+    "estimate_model_cost",
     "execute_worker_search_agents",
 ]

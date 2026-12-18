@@ -48,7 +48,7 @@ examples/
 
 ```bash
 # Prerequisites: pip install advanced-research
-# Set SWARMS_API_KEY and EXA_API_KEY in .env
+# Set your model provider key (e.g. OPENAI_API_KEY) and EXA_API_KEY in .env
 
 python examples/basic/basic_usage.py
 python examples/basic/export_example.py
@@ -62,7 +62,7 @@ python examples/use_cases/financial_example.py
 
 1. **Installed the package**: `pip install advanced-research`
 2. **API keys** in the environment or `.env`:
-   - `SWARMS_API_KEY` — every agent runs on the Swarms API
+   - Your model provider key, such as `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`: every agent is a swarms `Agent` that calls the provider directly
    - `EXA_API_KEY` — web search for the subagents
 
 ## Notes

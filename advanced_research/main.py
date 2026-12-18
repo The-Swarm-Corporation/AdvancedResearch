@@ -1,7 +1,7 @@
 """AdvancedResearch: the orchestrator-worker research pattern from
 Anthropic's "How we built our multi-agent research system", built on the
-Swarms API (https://api.swarms.world) for every agent and Exa
-(https://exa.ai) for web search.
+Swarms framework (https://github.com/kyegomez/swarms) for every agent and
+Exa (https://exa.ai) for web search.
 
 One research run:
 1. The lead researcher plans the query and writes one subtask per search
@@ -15,9 +15,9 @@ One research run:
    list, and the references section is built from the sources actually
    cited.
 
-Every agent is a single call to ``/v1/agent/completions`` and every search
-is a single call to Exa's ``/search``, so no agent framework or model
-provider SDK is needed.
+Every agent call is a swarms Agent that runs in this process and calls
+the model provider directly, through the same model backend as the rest of
+the framework, and every search is a single call to Exa's /search.
 """
 
 import concurrent.futures
@@ -34,7 +34,7 @@ import httpx
 import orjson
 from dotenv import load_dotenv
 from loguru import logger
-from pydantic import BaseModel, Field
+from swarms import Agent
 
 from advanced_research.prompts import (
     get_citation_prompt,
@@ -42,222 +42,32 @@ from advanced_research.prompts import (
     get_subagent_prompt,
     get_synthesis_prompt,
 )
+from advanced_research.schemas import (
+    DEFAULT_DIRECTOR_MAX_TOKENS,
+    DEFAULT_DIRECTOR_MODEL_NAME,
+    DEFAULT_EXA_SEARCH_MAX_CHARACTERS,
+    DEFAULT_EXA_SEARCH_NUM_RESULTS,
+    DEFAULT_EXA_SEARCH_TYPE,
+    DEFAULT_WORKER_MAX_TOKENS,
+    DEFAULT_WORKER_MODEL_NAME,
+    OUTPUT_TYPES,
+    AdvancedResearchAdditionalConfig,
+)
+from advanced_research.usage import (
+    UsageTracker,
+    agent_call_usage,
+    coerce_usage,
+    estimate_exa_search_cost,
+)
 
 load_dotenv()
 
-SWARMS_BASE_URL = os.getenv(
-    "SWARMS_BASE_URL", "https://api.swarms.world"
-).rstrip("/")
 EXA_BASE_URL = os.getenv("EXA_BASE_URL", "https://api.exa.ai").rstrip(
     "/"
 )
 
-DEFAULT_WORKER_MODEL_NAME = "gpt-5.4-mini"
-DEFAULT_WORKER_MAX_TOKENS = 3000
-DEFAULT_DIRECTOR_MODEL_NAME = "gpt-5.5"
-DEFAULT_DIRECTOR_MAX_TOKENS = 4000
-DEFAULT_EXA_SEARCH_NUM_RESULTS = 5
-DEFAULT_EXA_SEARCH_MAX_CHARACTERS = 1500
-DEFAULT_EXA_SEARCH_TYPE = "auto"
 
-# Exa /search pricing (USD per 1k requests). Base covers up to 10 results;
-# contents for those results are included. See https://exa.ai/docs/admin/pricing
-EXA_SEARCH_BASE_PER_1K = {
-    "lite": 4.0,
-    "instant": 4.0,
-    "auto": 7.0,
-    "fast": 7.0,
-    "deep": 12.0,
-    "deep-lite": 12.0,
-    "deep-reasoning": 15.0,
-}
-EXA_EXTRA_RESULT_PER_1K = 1.0
-
-# The API gateway in front of api.swarms.world ends a request at 30 s.
-GATEWAY_TIMEOUT_SECONDS = 29.0
 _PRINT_LOCK = threading.Lock()
-
-
-def _empty_token_usage() -> dict[str, Any]:
-    return {
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "total_tokens": 0,
-        "total_cost": 0.0,
-        "calls": 0,
-    }
-
-
-def _parse_swarms_usage(data: dict[str, Any]) -> dict[str, Any]:
-    """Read input/output tokens and cost from a Swarms API response."""
-    usage = data.get("usage") or {}
-    input_tokens = int(usage.get("input_tokens") or 0)
-    output_tokens = int(usage.get("output_tokens") or 0)
-    total_tokens = int(
-        usage.get("total_tokens") or (input_tokens + output_tokens)
-    )
-    return {
-        "input_tokens": input_tokens,
-        "output_tokens": output_tokens,
-        "total_tokens": total_tokens,
-        "total_cost": float(usage.get("total_cost") or 0.0),
-        "calls": 1,
-    }
-
-
-def _coerce_usage(usage_or_cost: Any) -> dict[str, Any]:
-    """Accept a full usage dict or a bare cost float (for simple fakes)."""
-    if isinstance(usage_or_cost, dict):
-        input_tokens = int(usage_or_cost.get("input_tokens") or 0)
-        output_tokens = int(usage_or_cost.get("output_tokens") or 0)
-        total_tokens = int(
-            usage_or_cost.get("total_tokens")
-            or (input_tokens + output_tokens)
-        )
-        return {
-            "input_tokens": input_tokens,
-            "output_tokens": output_tokens,
-            "total_tokens": total_tokens,
-            "total_cost": float(
-                usage_or_cost.get("total_cost") or 0.0
-            ),
-            "calls": int(usage_or_cost.get("calls") or 1),
-        }
-    return {
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "total_tokens": 0,
-        "total_cost": float(usage_or_cost or 0.0),
-        "calls": 1,
-    }
-
-
-def _add_usage(
-    total: dict[str, Any], usage: dict[str, Any]
-) -> dict[str, Any]:
-    total["input_tokens"] += usage.get("input_tokens", 0)
-    total["output_tokens"] += usage.get("output_tokens", 0)
-    total["total_tokens"] += usage.get("total_tokens", 0)
-    total["total_cost"] += float(usage.get("total_cost") or 0.0)
-    total["calls"] += int(usage.get("calls") or 0)
-    return total
-
-
-def estimate_exa_search_cost(
-    num_results: int,
-    search_type: str = DEFAULT_EXA_SEARCH_TYPE,
-) -> float:
-    """Estimate Exa /search cost in USD for one request.
-
-    Base price covers up to 10 results; each result above 10 adds
-    ``EXA_EXTRA_RESULT_PER_1K`` per 1k results.
-    """
-    base = EXA_SEARCH_BASE_PER_1K.get(
-        search_type, EXA_SEARCH_BASE_PER_1K[DEFAULT_EXA_SEARCH_TYPE]
-    )
-    extras = max(0, int(num_results) - 10)
-    return (base + extras * EXA_EXTRA_RESULT_PER_1K) / 1000.0
-
-
-class UsageTracker:
-    """Thread-safe token and cost tracker for one research run."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self.calls: list[dict[str, Any]] = []
-        self.swarms = _empty_token_usage()
-        self.exa = {
-            "searches": 0,
-            "results": 0,
-            "total_cost": 0.0,
-        }
-
-    def record_swarms(
-        self,
-        agent_name: str,
-        usage: dict[str, Any],
-        *,
-        model_name: str | None = None,
-        stage: str | None = None,
-    ) -> None:
-        parsed = _coerce_usage(usage)
-        entry = {
-            "service": "swarms",
-            "agent_name": agent_name,
-            "model_name": model_name,
-            "stage": stage,
-            **parsed,
-        }
-        with self._lock:
-            self.calls.append(entry)
-            _add_usage(self.swarms, parsed)
-
-    def record_exa(
-        self,
-        query: str,
-        *,
-        search_type: str,
-        num_results_requested: int,
-        num_results_returned: int,
-        cost: float,
-    ) -> None:
-        entry = {
-            "service": "exa",
-            "query": query,
-            "search_type": search_type,
-            "num_results_requested": num_results_requested,
-            "num_results_returned": num_results_returned,
-            "total_cost": float(cost),
-        }
-        with self._lock:
-            self.calls.append(entry)
-            self.exa["searches"] += 1
-            self.exa["results"] += int(num_results_returned)
-            self.exa["total_cost"] += float(cost)
-
-    def merge_worker(self, usage: dict[str, Any] | None) -> None:
-        """Fold a subagent's nested usage (swarms + exa) into this tracker."""
-        if not usage:
-            return
-        for call in usage.get("calls") or []:
-            service = call.get("service")
-            if service == "swarms":
-                self.record_swarms(
-                    call.get("agent_name") or "worker",
-                    call,
-                    model_name=call.get("model_name"),
-                    stage=call.get("stage"),
-                )
-            elif service == "exa":
-                self.record_exa(
-                    call.get("query") or "",
-                    search_type=call.get("search_type")
-                    or DEFAULT_EXA_SEARCH_TYPE,
-                    num_results_requested=int(
-                        call.get("num_results_requested") or 0
-                    ),
-                    num_results_returned=int(
-                        call.get("num_results_returned") or 0
-                    ),
-                    cost=float(call.get("total_cost") or 0.0),
-                )
-
-    def summary(self) -> dict[str, Any]:
-        with self._lock:
-            swarms_cost = float(self.swarms["total_cost"])
-            exa_cost = float(self.exa["total_cost"])
-            return {
-                "input_tokens": self.swarms["input_tokens"],
-                "output_tokens": self.swarms["output_tokens"],
-                "total_tokens": self.swarms["total_tokens"],
-                "swarms_calls": self.swarms["calls"],
-                "swarms_cost_usd": round(swarms_cost, 6),
-                "exa_searches": self.exa["searches"],
-                "exa_results": self.exa["results"],
-                "exa_cost_usd": round(exa_cost, 6),
-                "total_cost_usd": round(swarms_cost + exa_cost, 6),
-                "calls": list(self.calls),
-            }
 
 
 def _emit_agent_output(
@@ -280,60 +90,16 @@ def _emit_agent_output(
         )
 
 
-OUTPUT_TYPES = [
-    "final",
-    "last",
-    "all",
-    "str",
-    "string",
-    "list",
-    "dict",
-    "json",
-    "markdown",
-]
-
-
 def generate_id() -> str:
     """Return a unique id for a research session."""
     return f"AdvancedResearch-{uuid.uuid4()}-time-{datetime.now().strftime('%Y%m%d%H%M%S')}"
-
-
-class AdvancedResearchAdditionalConfig(BaseModel):
-    """Settings for the search subagents."""
-
-    worker_model_name: str = Field(
-        default=DEFAULT_WORKER_MODEL_NAME,
-        description="The Swarms API model the search subagents use.",
-    )
-    worker_max_tokens: int = Field(
-        default=DEFAULT_WORKER_MAX_TOKENS,
-        description="The maximum number of output tokens for each subagent call.",
-    )
-    exa_search_num_results: int = Field(
-        default=DEFAULT_EXA_SEARCH_NUM_RESULTS,
-        description="The number of results each Exa search returns.",
-    )
-    exa_search_max_characters: int = Field(
-        default=DEFAULT_EXA_SEARCH_MAX_CHARACTERS,
-        description="The maximum number of page-text characters kept per Exa result.",
-    )
-    worker_search_rounds: int = Field(
-        default=2,
-        ge=1,
-        description="Rounds of search a subagent may run: the planned queries, then follow-ups it asks for.",
-    )
-    max_subagents: int = Field(
-        default=5,
-        ge=1,
-        description="The most subagents the lead researcher may start in one research round.",
-    )
 
 
 schema = AdvancedResearchAdditionalConfig()
 
 
 class ResearchAPIError(RuntimeError):
-    """A Swarms API or Exa request failed."""
+    """A model call or an Exa request failed."""
 
 
 def _post_json(
@@ -346,13 +112,9 @@ def _post_json(
 ) -> dict[str, Any]:
     """POST a JSON body and return the JSON response.
 
-    Retries connection errors, 429s and short-lived 5xx responses. A 503
-    or 504 that arrives after about 30 seconds is the Swarms API gateway
-    limit, and a retry would only run the same slow call again, so it
-    raises straight away with advice instead.
+    Retries connection errors, 429s and 5xx responses with backoff.
     """
     for attempt in range(1, attempts + 1):
-        started = time.monotonic()
         try:
             response = httpx.post(
                 url, headers=headers, json=body, timeout=timeout
@@ -365,18 +127,8 @@ def _post_json(
             time.sleep(2**attempt)
             continue
 
-        elapsed = time.monotonic() - started
         status = response.status_code
-        if (
-            status in (503, 504)
-            and elapsed >= GATEWAY_TIMEOUT_SECONDS
-        ):
-            raise ResearchAPIError(
-                f"{service} returned {status} after {elapsed:.0f} s, the "
-                "Swarms API's 30-second request limit. Use a faster model "
-                "or a lower max_tokens for this agent."
-            )
-        if status in (429, 500, 502, 503) and attempt < attempts:
+        if status in (429, 500, 502, 503, 504) and attempt < attempts:
             time.sleep(2**attempt)
             continue
         if status >= 400:
@@ -405,55 +157,52 @@ def swarms_agent(
     img: str | None = None,
     max_loops: int = 1,
 ) -> tuple[str, dict[str, Any]]:
-    """Run one agent on the Swarms API.
+    """Run one call of a swarms Agent.
+
+    Each call builds a fresh, stateless Agent, so parallel subagents never
+    share history and nothing is written to disk. The model provider's key
+    is read from the environment, for example OPENAI_API_KEY or
+    ANTHROPIC_API_KEY.
 
     Args:
-        agent_name: Name of the agent; its replies are read back by name.
+        agent_name: Name of the agent.
         system_prompt: The agent's system prompt.
         task: The task for this call.
-        model_name: Any model listed by GET /v1/models/available.
+        model_name: Any model name the swarms Agent accepts.
         max_tokens: Maximum output tokens.
-        img: Optional https:// image URL or base64 image.
+        img: Optional image URL, file path or base64 image.
         max_loops: Agent loops for this call.
 
     Returns:
         The agent's reply text and a usage dict with input_tokens,
         output_tokens, total_tokens, total_cost and calls.
     """
-    body: dict[str, Any] = {
-        "agent_config": {
-            "agent_name": agent_name,
-            "system_prompt": system_prompt,
-            "model_name": model_name,
-            "max_loops": max_loops,
-            "max_tokens": max_tokens,
-        },
-        "task": task,
-    }
-    if img:
-        body["img"] = img
-    data = _post_json(
-        "Swarms API",
-        f"{SWARMS_BASE_URL}/v1/agent/completions",
-        {
-            "x-api-key": _require_env("SWARMS_API_KEY"),
-            "Content-Type": "application/json",
-        },
-        body,
+    agent = Agent(
+        agent_name=agent_name,
+        system_prompt=system_prompt,
+        model_name=model_name,
+        max_loops=max_loops,
+        max_tokens=max_tokens,
+        output_type="final",
+        print_on=False,
+        persistent_memory=False,
+        autosave=False,
+        context_compression=False,
     )
-    outputs = data.get("outputs") or []
-    if isinstance(outputs, str):
-        text = outputs
+    try:
+        reply = agent.run(task=task, img=img)
+    except Exception as error:
+        raise ResearchAPIError(
+            f"{agent_name} ({model_name}) failed: {error}"
+        ) from error
+
+    if reply is None:
+        text = ""
+    elif isinstance(reply, str):
+        text = reply
     else:
-        replies = [
-            message["content"]
-            for message in outputs
-            if isinstance(message, dict)
-            and message.get("role") == agent_name
-            and isinstance(message.get("content"), str)
-        ]
-        text = "\n".join(replies)
-    return text.strip(), _parse_swarms_usage(data)
+        text = json.dumps(reply, ensure_ascii=False)
+    return text.strip(), agent_call_usage(model_name, agent.usage)
 
 
 def exa_search(
@@ -641,7 +390,7 @@ def run_agent(
     Returns:
         A dict with the subagent's objective, findings, key_facts,
         conflicts, the source numbers it was given, its confidence, cost
-        in USD, and a nested ``usage`` breakdown (Swarms + Exa).
+        in USD, and a nested usage breakdown (model calls + Exa).
     """
     registry = registry or SourceRegistry()
     subtask = _normalize_subtask(query)
@@ -728,7 +477,7 @@ def run_agent(
             model_name=config.worker_model_name,
             max_tokens=config.worker_max_tokens,
         )
-        call_usage = _coerce_usage(call_usage)
+        call_usage = coerce_usage(call_usage)
         usage_tracker.record_swarms(
             agent_name,
             call_usage,
@@ -842,9 +591,9 @@ def create_director_agent(
 
     Args:
         agent_name: Name of the lead researcher.
-        model_name: Swarms API model for the lead researcher.
+        model_name: Model for the lead researcher.
         task: The research query, plus any earlier report and gaps.
-        img: Optional https:// image URL or base64 image.
+        img: Optional image URL, file path or base64 image.
         max_loops: Agent loops for the call.
         max_tokens: Maximum output tokens.
         max_subagents: Upper bound on subtasks.
@@ -877,7 +626,7 @@ def create_director_agent(
         for subtask in plan["subtasks"][:max_subagents]
         if isinstance(subtask, (str, dict))
     ]
-    return plan, _coerce_usage(usage)
+    return plan, coerce_usage(usage)
 
 
 def _split_report(text: str) -> tuple[str, bool, list[str]]:
@@ -1002,16 +751,16 @@ def create_json_file(data: dict, file_name: str) -> None:
 
 
 class AdvancedResearch:
-    """Multi-agent web research on the Swarms API and Exa.
+    """Multi-agent web research on the Swarms framework and Exa.
 
     Attributes:
         id: Unique identifier for the research session.
         name: Name of the research system.
         description: Description of the research system.
-        worker_model_name: Swarms API model for the search subagents.
+        worker_model_name: Model for the search subagents.
         worker_max_tokens: Maximum output tokens per subagent call.
         director_agent_name: Name of the lead researcher.
-        director_model_name: Swarms API model for the lead researcher,
+        director_model_name: Model for the lead researcher,
             the report and the citation pass.
         director_max_tokens: Maximum output tokens for those calls.
         output_type: How run() returns the result; see OUTPUT_TYPES.
@@ -1024,7 +773,7 @@ class AdvancedResearch:
         conversation: The session's message history.
         sources: The registry of every source found.
         usage_tracker: Per-call Swarms and Exa usage for the session.
-        total_cost: Combined Swarms + Exa cost of the session in USD.
+        total_cost: Combined model + Exa cost of the session in USD.
     """
 
     def __init__(
@@ -1079,13 +828,13 @@ class AdvancedResearch:
 
     @property
     def total_cost(self) -> float:
-        """Combined Swarms API + Exa search cost for the current run."""
+        """Combined model + Exa search cost for the current run."""
         return float(self.get_usage()["total_cost_usd"])
 
     def get_usage(self) -> dict[str, Any]:
         """Return token and cost usage for the current research run.
 
-        Includes Swarms input/output tokens and cost, estimated Exa search
+        Includes agent input/output tokens and estimated model cost, Exa search
         cost (``auto`` search pricing), and a per-call ``calls`` list that
         attributes each agent reply and Exa search.
         """
@@ -1228,7 +977,7 @@ class AdvancedResearch:
 
         Args:
             task: The research query.
-            img: Optional https:// image URL or base64 image for planning.
+            img: Optional image URL, file path or base64 image for planning.
             previous_report: The report from the previous round, if any.
             gaps: Gaps the previous round asked to research.
 
@@ -1288,7 +1037,7 @@ class AdvancedResearch:
 
         Args:
             task: The research query.
-            img: Optional https:// image URL or base64 image.
+            img: Optional image URL, file path or base64 image.
 
         Returns:
             The result in the format set by output_type: the final report

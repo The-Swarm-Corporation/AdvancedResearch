@@ -3,7 +3,7 @@
 Usage Tracking Example for Advanced Research
 
 Shows how to inspect input/output tokens and attribute cost across
-Swarms API agent calls and Exa searches after a research run.
+agent calls and Exa searches after a research run.
 """
 
 import json
