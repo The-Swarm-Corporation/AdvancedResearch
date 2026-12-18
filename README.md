@@ -2,11 +2,12 @@
 
 # Advanced Research System (Based on Anthropic's Paper)
 
-[![Join our Discord](https://img.shields.io/badge/Discord-Join%20our%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/EamjgSaEQf) [![Subscribe on YouTube](https://img.shields.io/badge/YouTube-Subscribe-red?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@kyegomez3242) [![Connect on LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/kye-g-38759a207/) [![Follow on X.com](https://img.shields.io/badge/X.com-Follow-1DA1F2?style=for-the-badge&logo=x&logoColor=white)](https://x.com/kyegomezb)
-
-[![PyPI version](https://badge.fury.io/py/advancedresearch.svg)](https://badge.fury.io/py/advanced_research)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/release/python-3100/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PyPI version](https://img.shields.io/pypi/v/advanced-research?style=for-the-badge&logo=pypi&logoColor=white&color=3670A0)](https://pypi.org/project/advanced-research/)
+[![Downloads](https://img.shields.io/pypi/dm/advanced-research?style=for-the-badge&logo=pypi&logoColor=white&color=3670A0)](https://pypi.org/project/advanced-research/)
+[![Python](https://img.shields.io/pypi/pyversions/advanced-research?style=for-the-badge&logo=python&logoColor=white&color=3670A0)](https://pypi.org/project/advanced-research/)
+[![License: MIT](https://img.shields.io/github/license/The-Swarm-Corporation/AdvancedResearch?style=for-the-badge&color=3670A0)](https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/The-Swarm-Corporation/AdvancedResearch?style=for-the-badge&logo=github&logoColor=white&color=181717)](https://github.com/The-Swarm-Corporation/AdvancedResearch/stargazers)
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/EamjgSaEQf)
 
 An implementation of the orchestrator-worker pattern from Anthropic's ["How we built our multi-agent research system"](https://www.anthropic.com/research/multi-agent-research-system), built on the [Swarms framework](https://github.com/kyegomez/swarms) and [Exa](https://exa.ai) search. A lead researcher plans the query, parallel search subagents research each part with Exa, the lead writes the report and decides whether gaps need another round, and a citation agent checks every claim against the sources.
 
@@ -147,7 +148,11 @@ available_formats = research_system.get_output_methods()
 print(f"Available output formats: {available_formats}")
 ```
 
-## Quick Reference
+## Documentation
+
+For comprehensive API documentation, examples, and advanced usage:
+
+**[View Full API Documentation →](DOCS.md)**
 
 | Task | Code | Documentation |
 |------|------|---------------|
@@ -184,19 +189,6 @@ uv run python examples/workflows/interactive_chat.py
 ```
 
 **[View All Examples →](examples/README.md)**
-
-## Key Features
-
-| Feature | Description |
-|---------|-------------|
-| **Orchestrator-worker architecture** | A lead researcher plans the query and writes one subtask per search subagent, each with an objective, search queries, an output format and boundaries so subagents don't overlap. |
-| **Effort scaled to the query** | The lead uses 1 subagent for a simple fact, 2 to 4 for a comparison and up to `max_subagents` for open-ended research, following Anthropic's scaling rules. |
-| **Iterative Exa search** | Each subagent searches Exa, reads the page text and highlights, records cited findings and asks for narrower follow-up searches until its objective is covered. |
-| **Research rounds** | After each round the lead decides whether gaps would change the answer, and plans another round for just those gaps, up to `max_loops`. |
-| **Verified citations** | Every source gets one number shared by all agents. The citation agent checks each claim against the source text, and the references list is built from the sources the report actually cites. |
-| **Built on the Swarms framework** | Every agent is a stateless swarms `Agent` running in your process, with any model swarms supports. Nothing is written to disk unless you export the session. |
-| **Cost tracking** | `research.get_usage()` reports input/output tokens, estimated model cost, estimated Exa search cost, and a per-call breakdown. `research.total_cost` is their sum. |
-| **Export and output formats** | JSON export of the full session and its sources, and output as the final report, the full history, JSON or Markdown. |
 
 ## Architecture
 
@@ -244,6 +236,20 @@ uv run python examples/workflows/interactive_chat.py
 
 A typical one-round run with the defaults takes 20 to 60 seconds and costs a few cents in model usage, plus Exa's per-search price.
 
+
+### Key Features
+
+| Feature | Description |
+|---------|-------------|
+| **Orchestrator-worker architecture** | A lead researcher plans the query and writes one subtask per search subagent, each with an objective, search queries, an output format and boundaries so subagents don't overlap. |
+| **Effort scaled to the query** | The lead uses 1 subagent for a simple fact, 2 to 4 for a comparison and up to `max_subagents` for open-ended research, following Anthropic's scaling rules. |
+| **Iterative Exa search** | Each subagent searches Exa, reads the page text and highlights, records cited findings and asks for narrower follow-up searches until its objective is covered. |
+| **Research rounds** | After each round the lead decides whether gaps would change the answer, and plans another round for just those gaps, up to `max_loops`. |
+| **Verified citations** | Every source gets one number shared by all agents. The citation agent checks each claim against the source text, and the references list is built from the sources the report actually cites. |
+| **Built on the Swarms framework** | Every agent is a stateless swarms `Agent` running in your process, with any model swarms supports. Nothing is written to disk unless you export the session. |
+| **Cost tracking** | `research.get_usage()` reports input/output tokens, estimated model cost, estimated Exa search cost, and a per-call breakdown. `research.total_cost` is their sum. |
+| **Export and output formats** | JSON export of the full session and its sources, and output as the final report, the full history, JSON or Markdown. |
+
 ## Contributing
 
 This implementation is part of the open-source Swarms ecosystem. We welcome contributions!
@@ -272,11 +278,11 @@ cp .env.example .env
 # Edit .env with your API keys
 ```
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License. See the [LICENSE](https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/LICENSE) file for details.
 
-## 📚 Citation
+## Citation
 
 If you use this work in your research, please cite both the original paper and this implementation:
 
@@ -308,17 +314,7 @@ If you use this work in your research, please cite both the original paper and t
 }
 ```
 
-## Documentation
 
-For comprehensive API documentation, examples, and advanced usage:
-
-**[View Full API Documentation →](DOCS.md)**
-
-## Related Work
-
-- [Original Article](https://www.anthropic.com/research/multi-agent-research-system) - Hadfield et al., "How we built our multi-agent research system" (Anthropic, Jun 2025)
-- [Swarms](https://github.com/kyegomez/swarms) - The framework every agent in this system is built on
-- [Exa](https://exa.ai) - Web search for the search subagents
 
 ## Support
 
