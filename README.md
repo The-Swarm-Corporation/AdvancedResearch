@@ -1,6 +1,8 @@
+
+# Advanced Research System
+
 ![Anthropic Multi-Agent Architecture](https://www.anthropic.com/_next/image?url=https%3A%2F%2Fwww-cdn.anthropic.com%2Fimages%2F4zrzovbb%2Fwebsite%2F1198befc0b33726c45692ac40f764022f4de1bf2-4584x2579.png&w=3840&q=75)
 
-# Advanced Research System (Based on Anthropic's Paper)
 
 [![PyPI version](https://img.shields.io/pypi/v/advanced-research?style=for-the-badge&logo=pypi&logoColor=white&color=3670A0)](https://pypi.org/project/advanced-research/)
 [![Downloads](https://img.shields.io/pypi/dm/advanced-research?style=for-the-badge&logo=pypi&logoColor=white&color=3670A0)](https://pypi.org/project/advanced-research/)
@@ -10,9 +12,6 @@
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/EamjgSaEQf)
 
 An implementation of the orchestrator-worker pattern from Anthropic's ["How we built our multi-agent research system"](https://www.anthropic.com/research/multi-agent-research-system), built on the [Swarms framework](https://github.com/kyegomez/swarms) and [Exa](https://exa.ai) search. A lead researcher plans the query, parallel search subagents research each part with Exa, the lead writes the report and decides whether gaps need another round, and a citation agent checks every claim against the sources.
-
-Every agent is a swarms `Agent` that runs in your process and calls your model provider directly, and every search is one call to Exa. You need a key for your model provider and an Exa key.
-
 
 
 ## Installation
