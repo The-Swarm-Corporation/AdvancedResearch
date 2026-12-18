@@ -159,32 +159,28 @@ print(f"Available output formats: {available_formats}")
 
 ## Examples
 
-Ready-to-run examples demonstrating all features of the Advanced Research system:
+Ready-to-run examples, grouped by what they show:
 
-| Example | Description | File |
-|---------|-------------|------|
-| **Basic Usage** | Simple research with minimal configuration | [`examples/basic/basic_usage.py`](examples/basic/basic_usage.py) |
-| **Export Functionality** | Save research results to JSON files | [`examples/basic/export_example.py`](examples/basic/export_example.py) |
-| **Chat Interface** | Interactive web-based chat demo | [`examples/basic/chat_demo.py`](examples/basic/chat_demo.py) |
-| **Advanced Configuration** | Custom models, tokens, and multiple loops | [`examples/configuration/advanced_config.py`](examples/configuration/advanced_config.py) |
-| **Custom Models** | Different AI model configurations | [`examples/configuration/custom_models.py`](examples/configuration/custom_models.py) |
-| **Output Formats** | JSON, markdown, and conversation history | [`examples/configuration/output_formats.py`](examples/configuration/output_formats.py) |
-| **Batch Processing** | Process multiple queries efficiently | [`examples/advanced/batch_processing.py`](examples/advanced/batch_processing.py) |
-| **Multi-Loop Research** | Iterative research with refinement | [`examples/advanced/multi_loop_research.py`](examples/advanced/multi_loop_research.py) |
-| **Session Management** | Conversation tracking and persistence | [`examples/advanced/session_management.py`](examples/advanced/session_management.py) |
-| **Usage Tracking** | Tokens and Swarms/Exa cost attribution | [`examples/advanced/usage_tracking.py`](examples/advanced/usage_tracking.py) |
-| **Financial Research** | Domain demo for investment research | [`examples/use_cases/financial_example.py`](examples/use_cases/financial_example.py) |
+| Example | What it shows |
+|---------|---------------|
+| [`examples/getting_started/quickstart.py`](examples/getting_started/quickstart.py) | Research one question and print the cited report |
+| [`examples/getting_started/watch_the_agents.py`](examples/getting_started/watch_the_agents.py) | Print every agent's reply as it arrives (verbose=True) |
+| [`examples/configuration/choose_models.py`](examples/configuration/choose_models.py) | Models for the lead and the subagents: OpenAI, Claude or mixed presets |
+| [`examples/configuration/search_settings.py`](examples/configuration/search_settings.py) | How many subagents, search rounds and Exa results (AdvancedResearchAdditionalConfig) |
+| [`examples/configuration/output_formats.py`](examples/configuration/output_formats.py) | One run rendered as the report, a message list, JSON and Markdown |
+| [`examples/workflows/multi_round_research.py`](examples/workflows/multi_round_research.py) | Let the lead run extra rounds for the gaps it finds (max_loops) |
+| [`examples/workflows/manual_rounds.py`](examples/workflows/manual_rounds.py) | Drive each round yourself with step() and choose the gaps |
+| [`examples/workflows/batch_research.py`](examples/workflows/batch_research.py) | Research several questions in a row with batched_run() |
+| [`examples/workflows/interactive_chat.py`](examples/workflows/interactive_chat.py) | Ask questions in the terminal, with follow-ups that build on the last answer |
+| [`examples/results/export_session.py`](examples/results/export_session.py) | Save a session to JSON and load it back with ResearchExport |
+| [`examples/results/usage_and_cost.py`](examples/results/usage_and_cost.py) | Tokens and cost of every agent call and Exa search |
+| [`examples/use_cases/financial_research.py`](examples/use_cases/financial_research.py) | Compare companies for an investment thesis |
+| [`examples/use_cases/medical_research.py`](examples/use_cases/medical_research.py) | Review the clinical evidence on treatments |
 
-**Quick Start Examples:**
 ```bash
-# Basic research
-python examples/basic/basic_usage.py
-
-# With export functionality
-python examples/basic/export_example.py
-
-# Advanced configuration
-python examples/configuration/advanced_config.py
+uv run python examples/getting_started/quickstart.py
+uv run python examples/configuration/choose_models.py claude
+uv run python examples/workflows/interactive_chat.py
 ```
 
 **[View All Examples →](examples/README.md)**

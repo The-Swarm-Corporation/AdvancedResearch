@@ -1,60 +1,30 @@
-#!/usr/bin/env python3
-"""
-Output Formats Example for Advanced Research
+"""Get the result as a report, a message list, JSON or Markdown.
 
-This example shows how to use different output format options
-including JSON, markdown, and full conversation history.
+output_type sets what run() returns. The session's history stays on
+research.conversation after the run, so one run can be rendered in every
+other format too, without researching again.
 """
 
 from advanced_research import AdvancedResearch
 
+research = AdvancedResearch(output_type="final")
 
-def format_examples():
-    """Demonstrate different output format options."""
+report = research.run(
+    "What are the latest developments in quantum cryptography?"
+)
 
-    # JSON output format
-    json_system = AdvancedResearch(
-        name="JSON Research System",
-        output_type="json",
-        export_on=False,
-    )
+print("=== final: the cited report ===")
+print(report[:400], "...\n")
 
-    json_result = json_system.run(
-        "What are the key challenges in AGI development?"
-    )
+messages = research.conversation.format("list")
+print("=== list: one dict per message ===")
+for message in messages:
+    print(f"- {message['role']} at {message['timestamp']}")
 
-    # Markdown output format
-    markdown_system = AdvancedResearch(
-        name="Markdown Research System",
-        output_type="markdown",
-        export_on=False,
-    )
+print("\n=== json: the history as a JSON string ===")
+print(research.conversation.format("json")[:300], "...\n")
 
-    markdown_result = markdown_system.run(
-        "What are the latest developments in quantum cryptography?"
-    )
+print("=== markdown: one section per message ===")
+print(research.conversation.format("markdown")[:300], "...\n")
 
-    # Full conversation history
-    full_system = AdvancedResearch(
-        name="Full History Research System",
-        output_type="all",
-        export_on=False,
-    )
-
-    full_result = full_system.run(
-        "What are the current trends in machine learning?"
-    )
-
-    # Get available output methods
-    available_formats = full_system.get_output_methods()
-
-    return {
-        "json_result": json_result,
-        "markdown_result": markdown_result,
-        "full_result": full_result,
-        "available_formats": available_formats,
-    }
-
-
-if __name__ == "__main__":
-    format_examples()
+print("All output types:", research.get_output_methods())
