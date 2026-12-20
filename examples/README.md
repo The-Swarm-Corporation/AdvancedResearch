@@ -40,6 +40,8 @@ examples/
 |---------|---------------|
 | [`choose_models.py`](configuration/choose_models.py) | Models for the lead and the subagents: OpenAI, Claude or mixed presets |
 | [`search_settings.py`](configuration/search_settings.py) | How many subagents, search rounds and Exa results (AdvancedResearchAdditionalConfig) |
+| [`auto_variant.py`](configuration/auto_variant.py) | Let the lead choose the subagents, research rounds and search settings for each query (variant="auto") |
+| [`reasoning_effort.py`](configuration/reasoning_effort.py) | Set how much the lead and the subagents reason (director_reasoning_effort, worker_reasoning_effort) |
 | [`output_formats.py`](configuration/output_formats.py) | One run rendered as the report, a message list, JSON and Markdown |
 
 ## Workflows
