@@ -78,7 +78,7 @@ report = research.run("Compare solid-state battery timelines across carmakers")
 
 ### Methods
 
-#### `run(task: str, img: Optional[str] = None) -> Any`
+#### `run(task: str, img: Optional[str] = None, streaming_callback=None) -> Any`
 
 Research the task and return the result in the format set by `output_type`. With `"final"` that is the cited report in Markdown, ending with a `## References` section.
 
@@ -99,6 +99,27 @@ print(
 ```
 
 Each call to `run()` starts a fresh session: the conversation, sources and usage are reset.
+
+**Streaming.** Pass `streaming_callback` to follow a run while it is underway. It is called with one event per piece of text, a dict with `stage`, `agent_name` and `token`:
+
+| `stage` | What arrives |
+|---------|--------------|
+| `plan` | The lead researcher's plan, token by token, as JSON |
+| `search` | One line when the subagents start, and one line as each subagent finishes or fails. The subagents do not stream their text |
+| `report` | The lead researcher's report, token by token, ending with its `needs_more_research` decision |
+| `citations` | The citation pass, token by token. This is the final report |
+| `references` | The `## References` section, as one event |
+
+The `citations` and `references` tokens joined together are the report `run()` returns. With a reasoning model, the model's reasoning arrives in the same stage before its answer. With `max_loops` above 1, `plan`, `search` and `report` repeat for each round. If the report cites no sources, the citation pass is skipped and the `report` stage is the final report.
+
+```python
+def on_event(event):
+    print(event["token"], end="", flush=True)
+
+research.run("How do solid-state batteries differ from lithium-ion?", streaming_callback=on_event)
+```
+
+Subagents run in parallel threads, but events are delivered one at a time.
 
 #### `get_usage() -> dict`
 
@@ -155,7 +176,7 @@ Return the accepted `output_type` values.
 
 All are in `advanced_research.main`.
 
-### `swarms_agent(agent_name, system_prompt, task, model_name, max_tokens, img=None, max_loops=1, reasoning_effort=None) -> (str, dict)`
+### `swarms_agent(agent_name, system_prompt, task, model_name, max_tokens, img=None, max_loops=1, reasoning_effort=None, streaming_callback=None) -> (str, dict)`
 
 Run one call of a fresh, stateless swarms `Agent` (no persistent memory, no autosave, no console output) and return its reply text and a usage dict (`input_tokens`, `output_tokens`, `total_tokens`, `total_cost`, `calls`). Any error from the model call is raised as `ResearchAPIError`.
 
@@ -167,7 +188,7 @@ Search Exa and return results as dicts with `url`, `title`, `published_date`, `t
 
 Run one search subagent. `query` is a question or a subtask dict with `objective`, `search_queries`, `output_format` and `boundaries`.
 
-### `run_worker_agents(subtasks, registry=None, config=schema) -> List[dict]`
+### `run_worker_agents(subtasks, registry=None, config=schema, verbose=False, streaming_callback=None) -> List[dict]`
 
 Run one subagent per subtask in parallel. A subagent that fails returns its error in its result instead of failing the round.
 
@@ -175,7 +196,7 @@ Run one subagent per subtask in parallel. A subagent that fails returns its erro
 
 Research each query with its own subagent and return the findings as one string.
 
-### `create_director_agent(agent_name, model_name, task, img=None, max_loops=1, max_tokens=..., max_subagents=5, reasoning_effort=None, auto=False) -> (dict, dict)`
+### `create_director_agent(agent_name, model_name, task, img=None, max_loops=1, max_tokens=..., max_subagents=5, reasoning_effort=None, auto=False, streaming_callback=None) -> (dict, dict)`
 
 Run the lead researcher's planning step and return the plan and its usage dict. If the reply has no usable plan, the query is researched as a single subtask.
 

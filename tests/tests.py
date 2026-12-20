@@ -129,7 +129,7 @@ class FakeAgent:
         }
         FakeAgent.built.append(self)
 
-    def run(self, task, img=None):
+    def run(self, task, img=None, streaming_callback=None):
         self.task, self.img = task, img
         if isinstance(self.reply, Exception):
             raise self.reply
@@ -502,12 +502,12 @@ def test_auto_variant_lets_the_lead_choose_the_settings(monkeypatch):
     def fake_agent(agent_name, system_prompt, task, **kwargs):
         if "Lead Researcher in a multi-agent" in system_prompt:
             plans.append({"system_prompt": system_prompt, **kwargs})
-            return (
+            plan = (
                 '{"complexity": "simple", "subtasks": [{"objective": "o"}],'
                 ' "settings": {"max_loops": 2, "worker_search_rounds": 99,'
-                ' "exa_search_num_results": "many"}}',
-                0.1,
+                ' "exa_search_num_results": "many"}}'
             )
+            return plan, 0.1
         if "Research Subagent" in system_prompt:
             workers.append(kwargs)
             return '{"findings": "fact [1]"}', 0.1
@@ -533,3 +533,47 @@ def test_auto_variant_lets_the_lead_choose_the_settings(monkeypatch):
     assert research.config.exa_search_num_results == 5
     with pytest.raises(ValueError):
         AdvancedResearch(variant="bogus")
+
+
+def test_run_streams_the_lead_and_reports_each_subagent(monkeypatch):
+    monkeypatch.setattr(
+        m, "exa_search", lambda q, n, c: [make_result(f"https://{q}")]
+    )
+
+    def fake_agent(
+        agent_name,
+        system_prompt,
+        task,
+        streaming_callback=None,
+        **kwargs,
+    ):
+        if "Research Subagent" in system_prompt:
+            assert streaming_callback is None
+            return '{"findings": "fact [1]"}', 0.1
+        for token in ("a", "b"):
+            streaming_callback(token)
+        if "Lead Researcher in a multi-agent" in system_prompt:
+            return (
+                '{"complexity": "simple", "subtasks": [{"objective": "o"}]}',
+                0.1,
+            )
+        return "Report [1]", 0.1
+
+    monkeypatch.setattr(m, "swarms_agent", fake_agent)
+    events = []
+    report = AdvancedResearch().run(
+        "query", streaming_callback=events.append
+    )
+
+    assert [(e["stage"], e["token"]) for e in events[:-1]] == [
+        ("plan", "a"),
+        ("plan", "b"),
+        ("search", "\nRunning 1 search subagents\n"),
+        ("search", "Worker-Search-Agent-1 finished with 1 sources\n"),
+        ("report", "a"),
+        ("report", "b"),
+        ("citations", "a"),
+        ("citations", "b"),
+    ]
+    assert events[-1]["stage"] == "references"
+    assert report.endswith(events[-1]["token"])
