@@ -169,6 +169,7 @@ Ready-to-run examples, grouped by what they show:
 |---------|---------------|
 | [`examples/getting_started/quickstart.py`](examples/getting_started/quickstart.py) | Research one question and print the cited report |
 | [`examples/getting_started/watch_the_agents.py`](examples/getting_started/watch_the_agents.py) | Print every agent's reply as it arrives (verbose=True) |
+| [`examples/getting_started/streaming.py`](examples/getting_started/streaming.py) | Stream the plan, the report and the citation pass token by token (streaming_callback) |
 | [`examples/configuration/choose_models.py`](examples/configuration/choose_models.py) | Models for the lead and the subagents: OpenAI, Claude or mixed presets |
 | [`examples/configuration/search_settings.py`](examples/configuration/search_settings.py) | How many subagents, search rounds and Exa results (AdvancedResearchAdditionalConfig) |
 | [`examples/configuration/auto_variant.py`](examples/configuration/auto_variant.py) | Let the lead choose the subagents, research rounds and search settings for each query (variant="auto") |

@@ -27,6 +27,7 @@ import re
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -90,6 +91,33 @@ def _emit_agent_output(
         print(
             f"\n{'=' * 72}\n[{agent_name}]\n{'=' * 72}\n{body}\n",
             flush=True,
+        )
+
+
+_STREAM_LOCK = threading.Lock()
+
+
+def _stream(
+    callback: Callable[[dict[str, str]], None] | None,
+    stage: str,
+    agent_name: str,
+    token: str,
+) -> None:
+    """Send one streaming event to the caller's callback.
+
+    Uses a lock so parallel subagents call it one at a time.
+
+    Args:
+        callback: The callback passed to run(), or None.
+        stage: plan, search, report, citations or references.
+        agent_name: The agent the text comes from.
+        token: The text.
+    """
+    if callback is None or not token:
+        return
+    with _STREAM_LOCK:
+        callback(
+            {"stage": stage, "agent_name": agent_name, "token": token}
         )
 
 
@@ -160,6 +188,7 @@ def swarms_agent(
     img: str | None = None,
     max_loops: int = 1,
     reasoning_effort: str | None = None,
+    streaming_callback: Callable[[str], None] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Run one call of a swarms Agent.
 
@@ -178,6 +207,8 @@ def swarms_agent(
         max_loops: Agent loops for this call.
         reasoning_effort: Reasoning effort, such as low, medium or high.
             None keeps the model's default.
+        streaming_callback: Receives the reply's text as the model
+            writes it, reasoning included.
 
     Returns:
         The agent's reply text and a usage dict with input_tokens,
@@ -197,7 +228,9 @@ def swarms_agent(
         context_compression=False,
     )
     try:
-        reply = agent.run(task=task, img=img)
+        reply = agent.run(
+            task=task, img=img, streaming_callback=streaming_callback
+        )
     except Exception as error:
         raise ResearchAPIError(
             f"{agent_name} ({model_name}) failed: {error}"
@@ -551,21 +584,26 @@ def run_worker_agents(
     registry: SourceRegistry | None = None,
     config: AdvancedResearchAdditionalConfig = schema,
     verbose: bool = False,
+    streaming_callback: (
+        Callable[[dict[str, str]], None] | None
+    ) = None,
 ) -> list[dict[str, Any]]:
     """Run one search subagent per subtask, all in parallel, and return
     their results in subtask order. A subagent that fails is reported in
-    its result instead of failing the whole round."""
+    its result instead of failing the whole round. With a
+    streaming_callback, each subagent sends one event when it finishes.
+    """
     registry = registry or SourceRegistry()
 
     def run(item: tuple[int, str | dict[str, Any]]):
         index, subtask = item
         try:
-            return run_agent(
+            result = run_agent(
                 index, subtask, registry, config, verbose=verbose
             )
         except ResearchAPIError as error:
             logger.warning(f"Subagent {index} failed: {error}")
-            return {
+            result = {
                 "agent_name": f"Worker-Search-Agent-{index}",
                 "objective": _normalize_subtask(subtask)["objective"],
                 "findings": "",
@@ -577,6 +615,20 @@ def run_worker_agents(
                 "cost": 0.0,
                 "usage": UsageTracker().summary(),
             }
+        if streaming_callback is not None:
+            sources = len(result.get("source_numbers") or [])
+            outcome = (
+                f"failed: {result['error']}"
+                if result.get("error")
+                else f"finished with {sources} sources"
+            )
+            _stream(
+                streaming_callback,
+                "search",
+                result["agent_name"],
+                f"{result['agent_name']} {outcome}\n",
+            )
+        return result
 
     if not subtasks:
         return []
@@ -612,6 +664,7 @@ def create_director_agent(
     max_subagents: int = schema.max_subagents,
     reasoning_effort: str | None = None,
     auto: bool = False,
+    streaming_callback: Callable[[str], None] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Run the lead researcher's planning step.
 
@@ -626,6 +679,7 @@ def create_director_agent(
         reasoning_effort: Reasoning effort for the call.
         auto: Also ask for the research settings, returned as the plan's
             settings.
+        streaming_callback: Receives the plan's text as it is written.
 
     Returns:
         The research plan (complexity, strategy and subtasks) and the
@@ -640,6 +694,7 @@ def create_director_agent(
         img=img,
         max_loops=max_loops,
         reasoning_effort=reasoning_effort,
+        streaming_callback=streaming_callback,
     )
     plan = _parse_json(text)
     if not isinstance(plan, dict) or not plan.get("subtasks"):
@@ -857,6 +912,7 @@ class AdvancedResearch:
         self.export_on = export_on
         self.director_max_loops = director_max_loops
         self.verbose = verbose
+        self._streaming_callback = None
         self.config = (config or schema).model_copy(
             update={
                 "worker_model_name": worker_model_name,
@@ -888,6 +944,18 @@ class AdvancedResearch:
         """
         return self.usage_tracker.summary()
 
+    def _stage_callback(
+        self, stage: str
+    ) -> Callable[[str], None] | None:
+        """Return a callback that sends the lead researcher's text as
+        events of one stage, or None when the run is not streaming."""
+        callback = self._streaming_callback
+        if callback is None:
+            return None
+        return lambda token: _stream(
+            callback, stage, self.director_agent_name, token
+        )
+
     def _director(
         self,
         system_prompt: str,
@@ -903,6 +971,7 @@ class AdvancedResearch:
             max_tokens=max_tokens,
             max_loops=self.director_max_loops,
             reasoning_effort=self.director_reasoning_effort,
+            streaming_callback=self._stage_callback(stage),
         )
         self.usage_tracker.record_swarms(
             self.director_agent_name,
@@ -947,6 +1016,7 @@ class AdvancedResearch:
             ),
             reasoning_effort=self.director_reasoning_effort,
             auto=auto,
+            streaming_callback=self._stage_callback("plan"),
         )
         if auto:
             self._apply_auto_settings(plan.get("settings"))
@@ -1063,11 +1133,18 @@ class AdvancedResearch:
         plan = self._plan(task, previous_report, gaps or [], img)
         self.conversation.add(self.director_agent_name, plan)
 
+        _stream(
+            self._streaming_callback,
+            "search",
+            self.director_agent_name,
+            f"\nRunning {len(plan['subtasks'])} search subagents\n",
+        )
         results = run_worker_agents(
             plan["subtasks"],
             self.sources,
             self.config,
             verbose=self.verbose,
+            streaming_callback=self._streaming_callback,
         )
         for result in results:
             self.usage_tracker.merge_worker(result.get("usage"))
@@ -1102,6 +1179,9 @@ class AdvancedResearch:
         self,
         task: str | None = None,
         img: str | None = None,
+        streaming_callback: (
+            Callable[[dict[str, str]], None] | None
+        ) = None,
         **kwargs: Any,
     ) -> Any:
         """Research the task and return the cited report.
@@ -1114,6 +1194,12 @@ class AdvancedResearch:
         Args:
             task: The research query.
             img: Optional image URL, file path or base64 image.
+            streaming_callback: Called with one event per piece of
+                text while the run is underway. Each event is a dict
+                with stage, agent_name and token. The lead researcher
+                streams the plan, the report and the citation pass.
+                The search subagents do not stream; each sends one
+                event when it finishes.
 
         Returns:
             The result in the format set by output_type: the final report
@@ -1124,6 +1210,7 @@ class AdvancedResearch:
                 "task argument is required to run AdvancedResearch"
             )
         self._reset()
+        self._streaming_callback = streaming_callback
         self.conversation.add("human", task)
 
         report: str | None = None
@@ -1149,6 +1236,14 @@ class AdvancedResearch:
             if references
             else cited
         )
+        if references:
+            _stream(
+                streaming_callback,
+                "references",
+                "Citation-Agent",
+                f"\n\n## References\n\n{references}",
+            )
+        self._streaming_callback = None
         self.conversation.add("Citation-Agent", final_report)
         _emit_agent_output(
             "Citation-Agent (final report)",

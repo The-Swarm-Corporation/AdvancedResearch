@@ -33,6 +33,7 @@ examples/
 |---------|---------------|
 | [`quickstart.py`](getting_started/quickstart.py) | Research one question and print the cited report |
 | [`watch_the_agents.py`](getting_started/watch_the_agents.py) | Print every agent's reply as it arrives (verbose=True) |
+| [`streaming.py`](getting_started/streaming.py) | Stream the plan, the report and the citation pass token by token (streaming_callback) |
 
 ## Configuration
 
