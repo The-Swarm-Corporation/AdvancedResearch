@@ -176,6 +176,7 @@ def test_swarms_agent_runs_a_stateless_agent_and_prices_its_usage(
         model_name="priced",
         max_tokens=50,
         img="chart.png",
+        reasoning_effort="low",
     )
     agent = fake_agent.built[0]
     assert text == "the answer"
@@ -184,6 +185,7 @@ def test_swarms_agent_runs_a_stateless_agent_and_prices_its_usage(
     assert agent.kwargs["system_prompt"] == "sys"
     assert agent.kwargs["model_name"] == "priced"
     assert agent.kwargs["max_tokens"] == 50
+    assert agent.kwargs["reasoning_effort"] == "low"
     assert agent.kwargs["persistent_memory"] is False
     assert agent.kwargs["autosave"] is False
     assert agent.kwargs["print_on"] is False
@@ -465,3 +467,69 @@ def test_run_outputs_match_the_schemas(monkeypatch, tmp_path):
     assert set(AdvancedResearchConfig.model_fields) == set(
         inspect.signature(AdvancedResearch).parameters
     )
+
+
+@pytest.mark.parametrize(
+    "replies, error",
+    [
+        (["", '{"findings": "fact [1]"}'], None),
+        (["", ""], "returned no findings from its sources"),
+    ],
+)
+def test_subagent_retries_once_when_it_returns_no_findings(
+    monkeypatch, replies, error
+):
+    monkeypatch.setattr(
+        m, "exa_search", lambda q, n, c: [make_result("https://a")]
+    )
+    replies, calls = iter(replies), []
+    monkeypatch.setattr(
+        m,
+        "swarms_agent",
+        lambda **k: calls.append(k) or (next(replies), 0.1),
+    )
+    result = run_agent(1, "question", SourceRegistry())
+    assert len(calls) == 2
+    assert result.get("error") == error
+
+
+def test_auto_variant_lets_the_lead_choose_the_settings(monkeypatch):
+    monkeypatch.setattr(
+        m, "exa_search", lambda q, n, c: [make_result(f"https://{q}")]
+    )
+    plans, workers = [], []
+
+    def fake_agent(agent_name, system_prompt, task, **kwargs):
+        if "Lead Researcher in a multi-agent" in system_prompt:
+            plans.append({"system_prompt": system_prompt, **kwargs})
+            return (
+                '{"complexity": "simple", "subtasks": [{"objective": "o"}],'
+                ' "settings": {"max_loops": 2, "worker_search_rounds": 99,'
+                ' "exa_search_num_results": "many"}}',
+                0.1,
+            )
+        if "Research Subagent" in system_prompt:
+            workers.append(kwargs)
+            return '{"findings": "fact [1]"}', 0.1
+        return "Report [1]", 0.1
+
+    monkeypatch.setattr(m, "swarms_agent", fake_agent)
+    research = AdvancedResearch(
+        variant="auto",
+        director_max_tokens=9000,
+        director_reasoning_effort="low",
+        worker_reasoning_effort="high",
+    )
+    research.run("query")
+
+    assert "CHOOSE THE RESEARCH SETTINGS" in plans[0]["system_prompt"]
+    # The planning call is no longer capped at 2,000 tokens.
+    assert plans[0]["max_tokens"] == 9000
+    assert plans[0]["reasoning_effort"] == "low"
+    assert workers[0]["reasoning_effort"] == "high"
+    assert research.max_loops == 2
+    # Above the limit is capped; an unreadable value keeps the default.
+    assert research.config.worker_search_rounds == 3
+    assert research.config.exa_search_num_results == 5
+    with pytest.raises(ValueError):
+        AdvancedResearch(variant="bogus")

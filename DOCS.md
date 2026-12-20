@@ -46,15 +46,35 @@ from advanced_research import AdvancedResearch
 | `worker_max_tokens` | `int` | `3000` | Maximum output tokens per subagent call |
 | `director_agent_name` | `str` | `"Director-Agent"` | Name of the lead researcher |
 | `director_model_name` | `str` | `"gpt-5.5"` | Model for planning, the report and the citation pass |
-| `director_max_tokens` | `int` | `4000` | Maximum output tokens for the report and citation calls (planning uses at most 2000) |
+| `director_max_tokens` | `int` | `4000` | Maximum output tokens for the planning, report and citation calls |
 | `output_type` | `str` | `"final"` | What `run()` returns; see [Output types](#output-types) |
 | `max_loops` | `int` | `1` | Most research rounds. The lead stops early when the report has no gaps worth another round |
 | `export_on` | `bool` | `False` | Save the session to `examples/outputs/<id>.json` after each run |
 | `director_max_loops` | `int` | `1` | Agent loops for each lead researcher call |
 | `verbose` | `bool` | `False` | Print every agent reply (plan, search subagents, report, citations) to the console as it arrives |
 | `config` | `AdvancedResearchAdditionalConfig \| None` | module defaults | Subagent and search settings; see [AdvancedResearchAdditionalConfig](#advancedresearchadditionalconfig) |
+| `director_reasoning_effort` | `str \| None` | `None` | Reasoning effort for the lead researcher, such as `"low"`, `"medium"` or `"high"`. `None` keeps the model's default |
+| `worker_reasoning_effort` | `str \| None` | `None` | Reasoning effort for the search subagents |
+| `variant` | `str` | `"standard"` | `"auto"` lets the lead researcher choose the settings for each query; see below |
 
-`output_type` must be one of the output types, or the constructor raises `ValueError`.
+`output_type` must be one of the output types, or the constructor raises `ValueError`. The same goes for `variant`, which is `"standard"` or `"auto"`.
+
+With `variant="auto"`, the lead researcher picks these in its plan for each query, and they replace the values you passed:
+
+| Setting | Range it can choose |
+|---------|---------------------|
+| Number of subagents | 1 to 10 |
+| `max_loops` | 1 to 3 |
+| `worker_search_rounds` | 1 to 3 |
+| `exa_search_num_results` | 1 to 10 |
+| `exa_search_max_characters` | 500 to 3000 |
+
+A value outside its range is moved to the nearest limit. Models, token limits and reasoning effort stay as you set them.
+
+```python
+research = AdvancedResearch(variant="auto")
+report = research.run("Compare solid-state battery timelines across carmakers")
+```
 
 ### Methods
 
@@ -135,7 +155,7 @@ Return the accepted `output_type` values.
 
 All are in `advanced_research.main`.
 
-### `swarms_agent(agent_name, system_prompt, task, model_name, max_tokens, img=None, max_loops=1) -> (str, dict)`
+### `swarms_agent(agent_name, system_prompt, task, model_name, max_tokens, img=None, max_loops=1, reasoning_effort=None) -> (str, dict)`
 
 Run one call of a fresh, stateless swarms `Agent` (no persistent memory, no autosave, no console output) and return its reply text and a usage dict (`input_tokens`, `output_tokens`, `total_tokens`, `total_cost`, `calls`). Any error from the model call is raised as `ResearchAPIError`.
 
@@ -155,7 +175,7 @@ Run one subagent per subtask in parallel. A subagent that fails returns its erro
 
 Research each query with its own subagent and return the findings as one string.
 
-### `create_director_agent(agent_name, model_name, task, img=None, max_loops=1, max_tokens=..., max_subagents=5) -> (dict, dict)`
+### `create_director_agent(agent_name, model_name, task, img=None, max_loops=1, max_tokens=..., max_subagents=5, reasoning_effort=None, auto=False) -> (dict, dict)`
 
 Run the lead researcher's planning step and return the plan and its usage dict. If the reply has no usable plan, the query is researched as a single subtask.
 
@@ -218,12 +238,13 @@ config = AdvancedResearchAdditionalConfig(
 |-------|---------|-------------|
 | `worker_model_name` | `"gpt-5.4-mini"` | Model for the subagents |
 | `worker_max_tokens` | `3000` | Maximum output tokens per subagent call |
+| `worker_reasoning_effort` | `None` | Reasoning effort for the subagents; `None` keeps the model's default |
 | `exa_search_num_results` | `5` | Results per Exa search |
 | `exa_search_max_characters` | `1500` | Page-text characters kept per result |
 | `worker_search_rounds` | `2` | Search rounds per subagent: the planned queries, then follow-ups |
 | `max_subagents` | `5` | Most subagents per research round |
 
-The constructor's `worker_model_name` and `worker_max_tokens` override the config's values.
+The constructor's `worker_model_name`, `worker_max_tokens` and `worker_reasoning_effort` override the config's values.
 
 ### Schemas
 

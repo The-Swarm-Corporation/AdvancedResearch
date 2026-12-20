@@ -11,6 +11,16 @@ DEFAULT_EXA_SEARCH_NUM_RESULTS = 5
 DEFAULT_EXA_SEARCH_MAX_CHARACTERS = 1500
 DEFAULT_EXA_SEARCH_TYPE = "auto"
 
+VARIANTS = ("standard", "auto")
+# With variant="auto" the lead researcher picks each setting within (lowest, highest).
+AUTO_SETTINGS = {
+    "max_loops": (1, 3),
+    "worker_search_rounds": (1, 3),
+    "exa_search_num_results": (1, 10),
+    "exa_search_max_characters": (500, 3000),
+}
+AUTO_MAX_SUBAGENTS = 10
+
 
 OUTPUT_TYPES = list(get_args(OutputType))
 
@@ -25,6 +35,10 @@ class AdvancedResearchAdditionalConfig(BaseModel):
     worker_max_tokens: int = Field(
         default=DEFAULT_WORKER_MAX_TOKENS,
         description="The maximum number of output tokens for each subagent call.",
+    )
+    worker_reasoning_effort: str | None = Field(
+        default=None,
+        description="Reasoning effort for the subagents, such as low, medium or high. None keeps the model's default.",
     )
     exa_search_num_results: int = Field(
         default=DEFAULT_EXA_SEARCH_NUM_RESULTS,
@@ -81,6 +95,18 @@ class AdvancedResearchConfig(BaseModel):
     director_max_tokens: int = Field(
         default=DEFAULT_DIRECTOR_MAX_TOKENS,
         description="Maximum output tokens for the lead researcher's calls.",
+    )
+    director_reasoning_effort: str | None = Field(
+        default=None,
+        description="Reasoning effort for the lead researcher, such as low, medium or high. None keeps the model's default.",
+    )
+    worker_reasoning_effort: str | None = Field(
+        default=None,
+        description="Reasoning effort for the search subagents. None keeps the model's default.",
+    )
+    variant: Literal["standard", "auto"] = Field(
+        default="standard",
+        description="auto lets the lead researcher choose the number of subagents, the research rounds and the search settings for each query.",
     )
     director_max_loops: int = Field(
         default=1,
@@ -156,6 +182,10 @@ class ResearchPlan(BaseModel):
     )
     subtasks: list[Subtask] = Field(
         description="One subtask per subagent."
+    )
+    settings: dict[str, int] | None = Field(
+        default=None,
+        description="The settings the lead researcher chose, when variant is auto.",
     )
 
 
