@@ -43,6 +43,8 @@ from advanced_research.prompts import (
     get_synthesis_prompt,
 )
 from advanced_research.schemas import (
+    AUTO_MAX_SUBAGENTS,
+    AUTO_SETTINGS,
     DEFAULT_DIRECTOR_MAX_TOKENS,
     DEFAULT_DIRECTOR_MODEL_NAME,
     DEFAULT_EXA_SEARCH_MAX_CHARACTERS,
@@ -51,6 +53,7 @@ from advanced_research.schemas import (
     DEFAULT_WORKER_MAX_TOKENS,
     DEFAULT_WORKER_MODEL_NAME,
     OUTPUT_TYPES,
+    VARIANTS,
     AdvancedResearchAdditionalConfig,
 )
 from advanced_research.usage import (
@@ -156,6 +159,7 @@ def swarms_agent(
     max_tokens: int = DEFAULT_WORKER_MAX_TOKENS,
     img: str | None = None,
     max_loops: int = 1,
+    reasoning_effort: str | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Run one call of a swarms Agent.
 
@@ -172,6 +176,8 @@ def swarms_agent(
         max_tokens: Maximum output tokens.
         img: Optional image URL, file path or base64 image.
         max_loops: Agent loops for this call.
+        reasoning_effort: Reasoning effort, such as low, medium or high.
+            None keeps the model's default.
 
     Returns:
         The agent's reply text and a usage dict with input_tokens,
@@ -183,6 +189,7 @@ def swarms_agent(
         model_name=model_name,
         max_loops=max_loops,
         max_tokens=max_tokens,
+        reasoning_effort=reasoning_effort,
         output_type="final",
         print_on=False,
         persistent_memory=False,
@@ -468,33 +475,45 @@ def run_agent(
             f"{previous}\n\n"
             f"Search results:\n\n{registry.format(source_numbers) or 'No results were found.'}"
         )
-        text, call_usage = swarms_agent(
-            agent_name=agent_name,
-            system_prompt=get_subagent_prompt(
-                "breadth_first", config.worker_search_rounds
-            ),
-            task=task,
-            model_name=config.worker_model_name,
-            max_tokens=config.worker_max_tokens,
-        )
-        call_usage = coerce_usage(call_usage)
-        usage_tracker.record_swarms(
-            agent_name,
-            call_usage,
-            model_name=config.worker_model_name,
-            stage=f"search round {round_number}",
-        )
-        _emit_agent_output(
-            f"{agent_name} (search round {round_number})",
-            text,
-            verbose,
-        )
-        parsed = _parse_json(text)
-        findings = (
-            parsed
-            if isinstance(parsed, dict)
-            else {"findings": text, "follow_up_queries": []}
-        )
+        for attempt in (1, 2):
+            text, call_usage = swarms_agent(
+                agent_name=agent_name,
+                system_prompt=get_subagent_prompt(
+                    "breadth_first", config.worker_search_rounds
+                ),
+                task=task,
+                model_name=config.worker_model_name,
+                max_tokens=config.worker_max_tokens,
+                reasoning_effort=config.worker_reasoning_effort,
+            )
+            call_usage = coerce_usage(call_usage)
+            usage_tracker.record_swarms(
+                agent_name,
+                call_usage,
+                model_name=config.worker_model_name,
+                stage=f"search round {round_number}",
+            )
+            _emit_agent_output(
+                f"{agent_name} (search round {round_number})",
+                text,
+                verbose,
+            )
+            parsed = _parse_json(text)
+            findings = (
+                parsed
+                if isinstance(parsed, dict)
+                else {"findings": text, "follow_up_queries": []}
+            )
+            # An empty reply about real sources is usually a cut-off answer, so ask once more.
+            if (
+                findings.get("findings")
+                or findings.get("key_facts")
+                or not source_numbers
+            ):
+                break
+            logger.warning(
+                f"{agent_name} returned no findings from {len(source_numbers)} sources (attempt {attempt} of 2)"
+            )
         queries = [
             str(q).strip()
             for q in findings.get("follow_up_queries") or []
@@ -507,7 +526,7 @@ def run_agent(
     logger.info(
         f"{agent_name} finished with {len(source_numbers)} sources"
     )
-    return {
+    result = {
         "agent_name": agent_name,
         "objective": subtask["objective"],
         "findings": findings.get("findings", ""),
@@ -520,6 +539,11 @@ def run_agent(
         "cost": usage["total_cost_usd"],
         "usage": usage,
     }
+    if source_numbers and not (
+        result["findings"] or result["key_facts"]
+    ):
+        result["error"] = "returned no findings from its sources"
+    return result
 
 
 def run_worker_agents(
@@ -586,6 +610,8 @@ def create_director_agent(
     max_loops: int = 1,
     max_tokens: int = DEFAULT_DIRECTOR_MAX_TOKENS,
     max_subagents: int = schema.max_subagents,
+    reasoning_effort: str | None = None,
+    auto: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Run the lead researcher's planning step.
 
@@ -597,6 +623,9 @@ def create_director_agent(
         max_loops: Agent loops for the call.
         max_tokens: Maximum output tokens.
         max_subagents: Upper bound on subtasks.
+        reasoning_effort: Reasoning effort for the call.
+        auto: Also ask for the research settings, returned as the plan's
+            settings.
 
     Returns:
         The research plan (complexity, strategy and subtasks) and the
@@ -604,12 +633,13 @@ def create_director_agent(
     """
     text, usage = swarms_agent(
         agent_name=agent_name,
-        system_prompt=get_orchestrator_prompt(max_subagents),
+        system_prompt=get_orchestrator_prompt(max_subagents, auto),
         task=task or "",
         model_name=model_name,
         max_tokens=max_tokens,
         img=img,
         max_loops=max_loops,
+        reasoning_effort=reasoning_effort,
     )
     plan = _parse_json(text)
     if not isinstance(plan, dict) or not plan.get("subtasks"):
@@ -763,6 +793,14 @@ class AdvancedResearch:
         director_model_name: Model for the lead researcher,
             the report and the citation pass.
         director_max_tokens: Maximum output tokens for those calls.
+        director_reasoning_effort: Reasoning effort for the lead
+            researcher, such as low, medium or high. None keeps the
+            model's default.
+        worker_reasoning_effort: Reasoning effort for the subagents.
+        variant: "standard" uses the settings as given. "auto" lets
+            the lead researcher choose, for each query, how many
+            subagents to start, max_loops, worker_search_rounds,
+            exa_search_num_results and exa_search_max_characters.
         output_type: How run() returns the result; see OUTPUT_TYPES.
         max_loops: Most research rounds; the lead researcher stops early
             when the report has no gaps worth another round.
@@ -792,10 +830,17 @@ class AdvancedResearch:
         worker_max_tokens: int = DEFAULT_WORKER_MAX_TOKENS,
         verbose: bool = False,
         config: AdvancedResearchAdditionalConfig | None = None,
+        director_reasoning_effort: str | None = None,
+        worker_reasoning_effort: str | None = None,
+        variant: str = "standard",
     ):
         if output_type not in OUTPUT_TYPES:
             raise ValueError(
                 f"output_type must be one of {OUTPUT_TYPES}, got {output_type!r}"
+            )
+        if variant not in VARIANTS:
+            raise ValueError(
+                f"variant must be one of {VARIANTS}, got {variant!r}"
             )
         self.id = id or generate_id()
         self.name = name
@@ -805,6 +850,8 @@ class AdvancedResearch:
         self.director_agent_name = director_agent_name
         self.director_model_name = director_model_name
         self.director_max_tokens = director_max_tokens
+        self.director_reasoning_effort = director_reasoning_effort
+        self.variant = variant
         self.output_type = output_type
         self.max_loops = max_loops
         self.export_on = export_on
@@ -814,6 +861,7 @@ class AdvancedResearch:
             update={
                 "worker_model_name": worker_model_name,
                 "worker_max_tokens": worker_max_tokens,
+                "worker_reasoning_effort": worker_reasoning_effort,
             }
         )
         self._reset()
@@ -854,6 +902,7 @@ class AdvancedResearch:
             model_name=self.director_model_name,
             max_tokens=max_tokens,
             max_loops=self.director_max_loops,
+            reasoning_effort=self.director_reasoning_effort,
         )
         self.usage_tracker.record_swarms(
             self.director_agent_name,
@@ -883,15 +932,24 @@ class AdvancedResearch:
                 f"\n\nPrevious report:\n{report}\n\nGaps to research:\n"
                 + "\n".join(f"- {gap}" for gap in gaps)
             )
+        auto = self.variant == "auto"
         plan, usage = create_director_agent(
             agent_name=self.director_agent_name,
             model_name=self.director_model_name,
             task=planning_task,
             img=img,
             max_loops=self.director_max_loops,
-            max_tokens=min(self.director_max_tokens, 2000),
-            max_subagents=self.config.max_subagents,
+            max_tokens=self.director_max_tokens,
+            max_subagents=(
+                AUTO_MAX_SUBAGENTS
+                if auto
+                else self.config.max_subagents
+            ),
+            reasoning_effort=self.director_reasoning_effort,
+            auto=auto,
         )
+        if auto:
+            self._apply_auto_settings(plan.get("settings"))
         self.usage_tracker.record_swarms(
             self.director_agent_name,
             usage,
@@ -904,6 +962,24 @@ class AdvancedResearch:
             self.verbose,
         )
         return plan
+
+    def _apply_auto_settings(self, chosen: Any) -> None:
+        """Apply the settings the lead researcher chose, each kept
+        within AUTO_SETTINGS. A missing or unreadable one is left as
+        it was."""
+        settings = {"max_subagents": AUTO_MAX_SUBAGENTS}
+        for name, (low, high) in AUTO_SETTINGS.items():
+            try:
+                settings[name] = max(
+                    low, min(int(chosen[name]), high)
+                )
+            except (KeyError, TypeError, ValueError):
+                continue
+        self.max_loops = settings.pop("max_loops", self.max_loops)
+        self.config = self.config.model_copy(update=settings)
+        logger.info(
+            f"Auto settings: max_loops={self.max_loops}, {settings}"
+        )
 
     def _synthesize(
         self, task: str, previous_report: str | None
@@ -1052,15 +1128,16 @@ class AdvancedResearch:
 
         report: str | None = None
         gaps: list[str] = []
-        for loop_num in range(self.max_loops):
-            logger.info(
-                f"Starting research loop {loop_num + 1}/{self.max_loops}"
-            )
+        loop_num = 0
+        # A while loop, because variant="auto" sets max_loops in the first plan.
+        while loop_num < self.max_loops:
+            loop_num += 1
+            logger.info(f"Starting research loop {loop_num}")
             round_result = self.step(task, img, report, gaps)
             report = round_result["report"]
             gaps = round_result["gaps"]
             logger.info(
-                f"Completed research loop {loop_num + 1}/{self.max_loops}"
+                f"Completed research loop {loop_num}/{self.max_loops}"
             )
             if not round_result["needs_more_research"] or not gaps:
                 break

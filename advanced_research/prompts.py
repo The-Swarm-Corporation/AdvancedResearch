@@ -1,6 +1,30 @@
-def get_orchestrator_prompt(max_subagents: int = 5) -> str:
+from advanced_research.schemas import AUTO_SETTINGS
+
+
+def get_orchestrator_prompt(
+    max_subagents: int = 5, auto: bool = False
+) -> str:
     """Prompt for the lead researcher that plans the research and
-    delegates subtasks to parallel search subagents."""
+    delegates subtasks to parallel search subagents. With auto, it
+    also chooses the research settings."""
+    settings_step = settings_output = ""
+    if auto:
+        ranges = {
+            name: f"{low} to {high}"
+            for name, (low, high) in AUTO_SETTINGS.items()
+        }
+        settings_step = f"""
+STEP 3: CHOOSE THE RESEARCH SETTINGS
+Scale each setting to the query: low for a simple question, high only for open-ended research. Higher values cost more time and money.
+- max_loops ({ranges['max_loops']}): research rounds. After each round you review the report and may research its gaps.
+- worker_search_rounds ({ranges['worker_search_rounds']}): rounds of search each subagent may run.
+- exa_search_num_results ({ranges['exa_search_num_results']}): results returned per web search.
+- exa_search_max_characters ({ranges['exa_search_max_characters']}): page-text characters kept per result.
+"""
+        settings_output = (
+            ',\n    "settings": {"max_loops": 1, "worker_search_rounds": 2, '
+            '"exa_search_num_results": 5, "exa_search_max_characters": 1500}'
+        )
     return f"""You are the Lead Researcher in a multi-agent research system. You do not search the web yourself. You plan the research and hand each part to a search subagent that runs in parallel with the others. Each subagent has an Exa web search tool and only sees the subtask you write for it.
 
 STEP 1: JUDGE THE EFFORT THE QUERY NEEDS
@@ -16,7 +40,7 @@ Each subtask must give the subagent everything it needs, because it cannot ask y
 - output_format: what the subagent should return, e.g. "a list of approved drugs with approval dates and sources" or "figures with units and the year they refer to".
 - boundaries: what is out of scope for this subagent, so two subagents never cover the same ground.
 Subtasks must not overlap, and together they must cover the whole query.
-
+{settings_step}
 EXAMPLE
 Query: "Research AI in healthcare"
 Bad subtask: "research AI in healthcare" (vague, every subagent would search the same thing).
@@ -40,7 +64,7 @@ Respond with only one JSON object and nothing else:
             "output_format": "...",
             "boundaries": "..."
         }}
-    ]
+    ]{settings_output}
 }}"""
 
 
