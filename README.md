@@ -171,6 +171,8 @@ Ready-to-run examples, grouped by what they show:
 | [`examples/getting_started/watch_the_agents.py`](examples/getting_started/watch_the_agents.py) | Print every agent's reply as it arrives (verbose=True) |
 | [`examples/configuration/choose_models.py`](examples/configuration/choose_models.py) | Models for the lead and the subagents: OpenAI, Claude or mixed presets |
 | [`examples/configuration/search_settings.py`](examples/configuration/search_settings.py) | How many subagents, search rounds and Exa results (AdvancedResearchAdditionalConfig) |
+| [`examples/configuration/auto_variant.py`](examples/configuration/auto_variant.py) | Let the lead choose the subagents, research rounds and search settings for each query (variant="auto") |
+| [`examples/configuration/reasoning_effort.py`](examples/configuration/reasoning_effort.py) | Set how much the lead and the subagents reason (director_reasoning_effort, worker_reasoning_effort) |
 | [`examples/configuration/output_formats.py`](examples/configuration/output_formats.py) | One run rendered as the report, a message list, JSON and Markdown |
 | [`examples/workflows/multi_round_research.py`](examples/workflows/multi_round_research.py) | Let the lead run extra rounds for the gaps it finds (max_loops) |
 | [`examples/workflows/manual_rounds.py`](examples/workflows/manual_rounds.py) | Drive each round yourself with step() and choose the gaps |
