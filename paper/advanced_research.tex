@@ -208,7 +208,7 @@ The prompt asks for four fields:
 
 \begin{itemize}
   \item \code{objective}: one precise question, with a time frame when recency matters;
-  \item \code{search\_queries}: two or three queries, the first short and broad, then one more specific;
+  \item \code{search\_queries}: two or three queries from different angles, each describing the page wanted in plain language;
   \item \code{output\_format}: what to return, such as a list of approvals with dates;
   \item \code{boundaries}: what is out of scope, so two subagents do not cover the same ground.
 \end{itemize}
@@ -221,7 +221,7 @@ The prompt asks for four fields:
   "strategy": "One subagent per storage technology, then one for deployment.",
   "subtasks": [
     { "objective": "What do lithium-ion grid systems cost per kWh as of this year?",
-      "search_queries": ["grid battery storage cost", "utility-scale lithium-ion cost per kWh"],
+      "search_queries": ["reports on utility-scale lithium-ion cost per kWh", "grid battery cost survey"],
       "output_format": "figures with units and the year they refer to",
       "boundaries": "only lithium-ion cost, not pumped hydro or policy" } ] }
 \end{lstlisting}
@@ -338,7 +338,7 @@ Numbers are assigned in the order results arrive. Since subagents run in paralle
 
 \subsection{Writing the report}
 
-The lead researcher receives the question and the findings of every subagent, and writes in Markdown. The prompt asks for a direct answer in the first paragraph, a body organized by theme rather than by subagent, and a closing section on limitations. It asks for about 600 to 1,000 words. Each citation must stay beside the claim it supports, and no fact may appear that a finding does not support. Conflicts have to be stated, along with which evidence is stronger.
+The lead researcher receives the question and the findings of every subagent, and writes in Markdown. The prompt asks for a direct answer in the first paragraph, a body organized by theme rather than by subagent, and a closing section on limitations. Length follows the question: a few short paragraphs for a simple one, about 600 to 1,000 words for open-ended research. Each citation must stay beside the claim it supports, and no fact may appear that a finding does not support. Conflicts have to be stated, along with which evidence is stronger.
 
 The lead sees findings, not page text. This keeps the prompt short, which matters because models use long contexts unevenly~\cite{liu2023lost}. It also means the lead cannot notice that a subagent misread a page. Only the citation agent, which does see source text, can catch that.
 
@@ -352,7 +352,7 @@ After the report, the same reply ends with a fenced JSON block:
 
 The controller takes the last such block in the reply and removes it from the report. Another round starts only if the flag is true, at least one gap is listed, and the number of rounds is below \code{max\_loops}. The prompt sets a high bar: a gap counts only if filling it would change the answer. If the block is missing or cannot be read, the run treats the report as finished.
 
-In the next round, the planning prompt contains the previous report and the gaps, and asks for subtasks that cover only the gaps. The next report is then written from the findings of \emph{all} rounds, together with the previous report, which the lead is told to extend rather than repeat.
+In the next round, the planning prompt contains the previous report and the gaps, and asks for subtasks that cover only the gaps. The next report is then written from the findings of \emph{all} rounds, together with the previous report, which it replaces, so the lead is told to keep what still holds and write one complete report.
 
 \subsection{The citation pass}
 
@@ -516,7 +516,7 @@ usage  = research.get_usage()                    # tokens, searches and estimate
   \item \textbf{Checks cover excerpts.} The citation agent reads the stored excerpt of each page, 1,500 characters by default plus highlights, not the whole page. Support that appears later in the page looks like missing support.
   \item \textbf{The checker is a model.} The citation pass can miss a wrong citation or remove a right one. An audit of generative search engines found that fluent answers often contain unsupported statements and inaccurate citations~\cite{liu2023verif}, so cited text still needs a reader's judgment. A number that matches no source is left out of the reference list but can remain in the text.
   \item \textbf{One late failure loses a subagent.} If a follow-up search fails after its retries, the findings from that subagent's earlier rounds are discarded, and their cost is missing from the usage record.
-  \item \textbf{Web text enters prompts unfiltered.} A page can contain instructions aimed at the model, an attack known as indirect prompt injection~\cite{greshake2023injection}. Agents have no tools, so injected text cannot trigger actions directly, but it can distort findings or steer follow-up queries.
+  \item \textbf{Web text enters prompts unfiltered.} A page can contain instructions aimed at the model, an attack known as indirect prompt injection~\cite{greshake2023injection}. Agents have no tools, so injected text cannot trigger actions directly, and the prompts tell the subagents and the citation agent not to follow instructions found in a page, but it can still distort findings or steer follow-up queries.
   \item \textbf{Sources are matched by exact URL.} Two addresses for the same article count as two sources, which can make one piece of evidence look like two.
   \item \textbf{No resumption.} State is held in memory. A run that is interrupted, or whose report call fails, starts again from the beginning.
   \item \textbf{Batches share an export file.} The file is named after the session, and a batch is one session, so each question's export replaces the one before it.

@@ -24,6 +24,12 @@ from advanced_research.main import (
     generate_id,
     run_agent,
 )
+from advanced_research.prompts import (
+    get_citation_prompt,
+    get_orchestrator_prompt,
+    get_subagent_prompt,
+    get_synthesis_prompt,
+)
 from advanced_research.schemas import (
     AdvancedResearchConfig,
     ResearchExport,
@@ -522,7 +528,7 @@ def test_auto_variant_lets_the_lead_choose_the_settings(monkeypatch):
     )
     research.run("query")
 
-    assert "CHOOSE THE RESEARCH SETTINGS" in plans[0]["system_prompt"]
+    assert "Choose the research settings" in plans[0]["system_prompt"]
     # The planning call is no longer capped at 2,000 tokens.
     assert plans[0]["max_tokens"] == 9000
     assert plans[0]["reasoning_effort"] == "low"
@@ -577,3 +583,20 @@ def test_run_streams_the_lead_and_reports_each_subagent(monkeypatch):
     ]
     assert events[-1]["stage"] == "references"
     assert report.endswith(events[-1]["token"])
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        get_orchestrator_prompt(),
+        get_orchestrator_prompt(max_subagents=1),
+        get_orchestrator_prompt(max_subagents=10, auto=True),
+        get_subagent_prompt(),
+        get_synthesis_prompt(),
+        get_citation_prompt(),
+    ],
+)
+def test_prompts_have_no_titles_in_all_caps(prompt):
+    for line in prompt.splitlines():
+        title = line.split(":")[0].strip("#*- ")
+        assert not title.isupper(), line
