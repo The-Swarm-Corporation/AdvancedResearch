@@ -1071,7 +1071,7 @@ class AdvancedResearch:
                 f"## {result['objective']}\n{result['findings']}\n{facts}{conflicts}"
             )
         previous = (
-            f"\n\nYour previous report, to extend rather than repeat:\n{previous_report}"
+            f"\n\nYour previous report, which your new report replaces:\n{previous_report}"
             if previous_report
             else ""
         )
