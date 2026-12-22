@@ -1,7 +1,7 @@
 
 # Advanced Multi-Agent Research
 
-![Anthropic Multi-Agent Architecture](https://www.anthropic.com/_next/image?url=https%3A%2F%2Fwww-cdn.anthropic.com%2Fimages%2F4zrzovbb%2Fwebsite%2F1198befc0b33726c45692ac40f764022f4de1bf2-4584x2579.png&w=3840&q=75)
+![Anthropic Multi-Agent Architecture](img.png)
 
 
 [![PyPI version](https://img.shields.io/pypi/v/advanced-research?style=for-the-badge&logo=pypi&logoColor=white&color=3670A0)](https://pypi.org/project/advanced-research/)
