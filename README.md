@@ -13,7 +13,7 @@
 
 An implementation of the orchestrator-worker pattern from Anthropic's ["How we built our multi-agent research system"](https://www.anthropic.com/research/multi-agent-research-system), built on the [Swarms framework](https://github.com/kyegomez/swarms) and [Exa](https://exa.ai) search. A lead researcher plans the query, parallel search subagents research each part with Exa, the lead writes the report and decides whether gaps need another round, and a citation agent checks every claim against the sources.
 
-**[Read the paper (PDF)](https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/paper/advanced_research.pdf)** · **[Hosted API docs](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research)** · **[Library docs](DOCS.md)**
+**[Read the paper (PDF)](https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/paper/advanced_research.pdf)**
 
 
 ## Installation
@@ -151,9 +151,11 @@ print(f"Available output formats: {available_formats}")
 
 ## Documentation
 
-For comprehensive API documentation, examples, and advanced usage:
+### Python package
 
-**[View Full API Documentation →](DOCS.md)**
+For the full reference, examples, and advanced usage:
+
+**[View Full Package Documentation →](DOCS.md)**
 
 | Task | Code | Documentation |
 |------|------|---------------|
@@ -162,6 +164,24 @@ For comprehensive API documentation, examples, and advanced usage:
 | **Batch Processing** | `system.batched_run([queries])` | [Batch Processing →](DOCS.md#batch-processing-setup) |
 | **Custom Models** | `AdvancedResearch(director_model_name="claude-sonnet-5")` | [Advanced Config →](DOCS.md#advanced-multi-loop-research) |
 | **Output Formats** | `AdvancedResearch(output_type="json")` | [Output Types →](DOCS.md#types-and-enums) |
+
+### Hosted API
+
+Advanced Research also runs as an endpoint on the Swarms API, on premium plans. It takes a `SWARMS_API_KEY` and chooses the models for you:
+
+**[View Hosted API Documentation →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research)**
+
+| Topic | What it covers | Documentation |
+|-------|----------------|---------------|
+| **API Key** | Get and set up a Swarms API key | [API Key Setup →](https://docs.swarms.ai/docs/documentation/getting-started/api-key-setup) |
+| **Start a Job** | `POST /v1/advanced-research/completions` and its request fields | [Start a Job →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#start-a-job) |
+| **Streaming** | Receive the plan, report and citations as server-sent events | [Streaming →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#streaming-sse) |
+| **Get the Result** | `GET /v1/advanced-research/completions/{job_id}` | [Fetch or Wait →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#fetch-or-wait-for-the-result) |
+| **Python Example** | Start a job, wait for it and print the report | [Python Example →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#python-example) |
+| **Pricing** | What a run costs, by tokens and searches | [Pricing →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#pricing) |
+| **Past Jobs** | Look up a finished job by its id | [Job Lookup →](https://docs.swarms.ai/docs/documentation/capabilities/job_lookup) |
+| **Other Architectures** | The other multi-agent systems on the API | [Architectures →](https://docs.swarms.ai/docs/documentation/multi-agent/available-architectures) |
+| **Docs for Agents** | Give a coding agent the docs through MCP or `llms.txt` | [Docs MCP →](https://docs.swarms.ai/docs/documentation/clients/swarms-docs-mcp) |
 
 ## Examples
 
