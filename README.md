@@ -13,6 +13,8 @@
 
 An implementation of the orchestrator-worker pattern from Anthropic's ["How we built our multi-agent research system"](https://www.anthropic.com/research/multi-agent-research-system), built on the [Swarms framework](https://github.com/kyegomez/swarms) and [Exa](https://exa.ai) search. A lead researcher plans the query, parallel search subagents research each part with Exa, the lead writes the report and decides whether gaps need another round, and a citation agent checks every claim against the sources.
 
+**[Read the paper (PDF)](https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/paper/advanced_research.pdf)** · **[Hosted API docs](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research)** · **[Library docs](DOCS.md)**
+
 
 ## Installation
 
