@@ -151,23 +151,7 @@ print(f"Available output formats: {available_formats}")
 
 ## Documentation
 
-### Python package
-
 For the full reference, examples, and advanced usage:
-
-**[View Full Package Documentation →](DOCS.md)**
-
-| Task | Code | Documentation |
-|------|------|---------------|
-| **Basic Research** | `AdvancedResearch().run("query")` | [Basic Usage →](DOCS.md#basic-research-setup) |
-| **Export Results** | `AdvancedResearch(export_on=True)` | [Export Config →](DOCS.md#configuration-examples) |
-| **Batch Processing** | `system.batched_run([queries])` | [Batch Processing →](DOCS.md#batch-processing-setup) |
-| **Custom Models** | `AdvancedResearch(director_model_name="claude-sonnet-5")` | [Advanced Config →](DOCS.md#advanced-multi-loop-research) |
-| **Output Formats** | `AdvancedResearch(output_type="json")` | [Output Types →](DOCS.md#types-and-enums) |
-
-### Hosted API
-
-Advanced Research also runs as an endpoint on the Swarms API, on premium plans. It takes a `SWARMS_API_KEY` and chooses the models for you:
 
 **[View Hosted API Documentation →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research)**
 
