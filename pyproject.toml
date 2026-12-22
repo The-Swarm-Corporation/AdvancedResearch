@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "advanced-research"
-version = "0.5.0"
+version = "0.6.0"
 description = "Multi-agent web research on the Swarms framework and Exa search: an implementation of Anthropic's orchestrator-worker research pattern"
 license = "MIT"
 license-files = ["LICENSE"]
