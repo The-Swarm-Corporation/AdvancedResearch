@@ -295,7 +295,7 @@ If you use this work in your research, please cite our [technical report](https:
 ```bibtex
 @techreport{gomez2026advancedresearch,
   title        = {Advanced Research: A Multi-Agent System for Cited Web Research},
-  author       = {Gomez, Kye and Peguero, Khalil and Shryuk, Grandhi and Dusty, Steve and More, Harshal and Leilion-Golovin, Felix},
+  author       = {Gomez, Kye and Peguero, Khalil and Grandhi, Shryuk and Dusty, Steve and More, Harshal and Leilion-Golovin, Felix},
   institution  = {Swarms},
   year         = {2026},
   month        = dec,
