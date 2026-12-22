@@ -290,9 +290,39 @@ This project is licensed under the MIT License. See the [LICENSE](https://github
 
 ## Citation
 
-If you use this work in your research, please cite both the original paper and this implementation:
+If you use this work in your research, please cite our [technical report](https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/paper/advanced_research.pdf):
 
 ```bibtex
+@techreport{gomez2026advancedresearch,
+  title        = {Advanced Research: A Multi-Agent System for Cited Web Research},
+  author       = {Gomez, Kye and Peguero, Khalil and Shryuk, Grandhi and Dusty, Steve and More, Harshal and Leilion-Golovin, Felix},
+  institution  = {Swarms},
+  year         = {2026},
+  month        = dec,
+  type         = {Technical Report},
+  url          = {https://github.com/The-Swarm-Corporation/AdvancedResearch/blob/main/paper/advanced_research.pdf}
+}
+```
+
+To cite the software, the Swarms framework it runs on, or the Anthropic post that describes the original design:
+
+```bibtex
+@software{advancedresearch2025,
+  title        = {AdvancedResearch: An Open-Source Multi-Agent Research System},
+  author       = {Gomez, Kye and More, Harshal and {The Swarms Corporation}},
+  year         = {2025},
+  url          = {https://github.com/The-Swarm-Corporation/AdvancedResearch},
+  note         = {Open-source implementation of Anthropic's multi-agent research system on the Swarms framework and Exa}
+}
+
+@misc{SWARMS_2022,
+  title        = {{Swarms: Production-Grade Multi-Agent Infrastructure Platform}},
+  author       = {Kye Gomez and Pliny and Zack Bradshaw and Ilumn and Harshal and {the Swarms Community}},
+  year         = {2022},
+  howpublished = {\url{https://github.com/kyegomez/swarms}},
+  note         = {Documentation available at \url{https://docs.swarms.world}}
+}
+
 @misc{hadfield2025multiagent,
   title        = {How we built our multi-agent research system},
   author       = {Hadfield, Jeremy and Zhang, Barry and Lien, Kenneth and Scholz, Florian and Fox, Jeremy and Ford, Daniel},
@@ -302,21 +332,6 @@ If you use this work in your research, please cite both the original paper and t
   howpublished = {Anthropic Engineering Blog},
   url          = {https://www.anthropic.com/research/multi-agent-research-system},
   note         = {Describes Anthropic's orchestrator--worker multi-agent Research system}
-}
-
-@software{advancedresearch2025,
-  title        = {AdvancedResearch: An Open-Source Multi-Agent Research System},
-  author       = {Gomez, Kye and More, Harshal, The Swarms Corporation},
-  year         = {2025},
-  url          = {https://github.com/The-Swarm-Corporation/AdvancedResearch},
-  note         = {Open-source implementation of Anthropic's multi-agent research system on the Swarms framework and Exa}
-}
-
-@software{swarms_framework,
-  title        = {Swarms: An Open-Source Multi-Agent Framework},
-  author       = {Gomez, Kye},
-  year         = {2023},
-  url          = {https://github.com/kyegomez/swarms}
 }
 ```
 
