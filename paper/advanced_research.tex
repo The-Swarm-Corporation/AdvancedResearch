@@ -1,0 +1,567 @@
+% Advanced Research: technical report.
+% Build: tectonic advanced_research.tex
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,hmargin=1in,vmargin=0.9in,headheight=14pt,headsep=16pt,footskip=26pt]{geometry}
+\usepackage{XCharter}
+\usepackage[scaled=0.9]{sourcesanspro}
+\usepackage[scaled=0.86]{sourcecodepro}
+\usepackage[xcharter]{newtxmath}
+% Math digits, operators and italics in Charter too.
+\SetSymbolFont{operators}{normal}{OT1}{XCharter-TLF}{m}{n}
+\SetSymbolFont{operators}{bold}{OT1}{XCharter-TLF}{b}{n}
+\SetMathAlphabet{\mathit}{normal}{OT1}{XCharter-TLF}{m}{it}
+\SetMathAlphabet{\mathrm}{normal}{OT1}{XCharter-TLF}{m}{n}
+\usepackage{amsmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+% Palette taken from the characters.
+\definecolor{ink}{HTML}{161034}
+\definecolor{vest}{HTML}{6A35C2}
+\definecolor{lead}{HTML}{2F6FD0}
+\definecolor{scout}{HTML}{14875A}
+\definecolor{chem}{HTML}{C9256E}
+\definecolor{leadbg}{HTML}{E9F2FF}
+\definecolor{scoutbg}{HTML}{E6FAF1}
+\definecolor{chembg}{HTML}{FFECF4}
+\definecolor{plainbg}{HTML}{F4F3F8}
+\definecolor{mute}{HTML}{5D5A6E}
+
+\hypersetup{colorlinks=true,linkcolor=vest,citecolor=vest,urlcolor=vest,
+  pdftitle={Advanced Research: A Multi-Agent System for Cited Web Research},
+  pdfauthor={Kye Gomez, Harshal More, Felix Leilion-Golovin}}
+\urlstyle{same}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont={bf,color=ink},skip=6pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{1.1em plus .3em minus .2em}{0.15em}
+\titlespacing*{\subsection}{0pt}{0.7em plus .2em minus .2em}{0em}
+\titlespacing*{\paragraph}{0pt}{0.4em plus .2em}{0.8em}
+\setlist{itemsep=1.5pt,parsep=0pt,topsep=0pt,leftmargin=1.5em}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\emergencystretch=2em
+% No first-line indents; a small gap separates paragraphs instead.
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1.5pt minus 1pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\small\sffamily\color{mute}Advanced Research}
+\fancyhead[R]{\small\sffamily\color{mute}Technical Report}
+\fancyfoot[C]{\small\sffamily\color{mute}\thepage}
+
+\lstset{basicstyle=\ttfamily\fontsize{8}{10.2}\selectfont,backgroundcolor=\color{plainbg},frame=none,
+  xleftmargin=8pt,xrightmargin=8pt,framexleftmargin=8pt,framexrightmargin=8pt,
+  aboveskip=5pt,belowskip=4pt,columns=fullflexible,keepspaces=true,showstringspaces=false,
+  stringstyle=\color{scout},commentstyle=\color{mute},keywordstyle=\color{vest},breaklines=true}
+
+\tikzset{
+  every picture/.append style={font=\sffamily\footnotesize},
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000\relax}},
+  box/.style={draw=#1,fill=#1bg,line width=.7pt,rounded corners=2pt,align=center,inner sep=5pt,text=ink},
+  data/.style={draw=mute!60,fill=plainbg,line width=.6pt,align=center,inner sep=5pt,text=ink},
+  flow/.style={-{Stealth[length=5pt]},line width=.8pt,draw=ink!80},
+  note/.style={text=mute,align=center,font=\sffamily\scriptsize},
+}
+
+\begin{document}
+\thispagestyle{empty}
+
+% ---------- title ----------
+\begin{center}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0] at ([xshift=1in,yshift=-0.55in]current page.north west)
+      {\includegraphics[height=1.6cm]{swarms-logo}};
+  \end{tikzpicture}%
+  \includegraphics[height=3.1cm]{characters-hires}\\[0.9em]
+  {\LARGE\bfseries\color{ink} Advanced Research: A Multi-Agent System\\[3pt] for Cited Web Research\par}
+  \vspace{0.9em}
+  \begin{tabular}{c@{\hspace{2.6em}}c@{\hspace{2.6em}}c}
+    \textbf{Kye Gomez} & \textbf{Harshal More} & \textbf{Felix Leilion-Golovin}\\[-1pt]
+    {\small\href{https://github.com/kyegomez}{@kyegomez}} &
+    {\small\href{https://github.com/harshalmore31}{@harshalmore31}} &
+    {\small\href{https://github.com/IlumCI}{@IlumCI}}
+  \end{tabular}\\[0.7em]
+  {\large Swarms}
+\end{center}
+
+\begin{abstract}
+\noindent Advanced Research is an open-source Python system that answers a research question with a written report whose claims cite web sources. It follows the orchestrator--worker pattern: a lead researcher splits the question into subtasks, search subagents work on them in parallel, the lead writes a report and decides whether to research its gaps, and a citation agent checks the result against the source text. This report describes how the system works, from the plan format to the thread pools. Three choices shape the design. Control flow lives in ordinary Python, and models only fill in decisions at fixed points. Every agent call is stateless, so each call sees exactly the text the controller gives it. Every web page gets one number that all agents share, so a citation means the same thing from the first search to the final reference list. We also give upper bounds on the work a run can do, the behavior under failure, and the known limitations. The code is available at \url{https://github.com/The-Swarm-Corporation/AdvancedResearch}.
+\end{abstract}
+
+\section{Introduction}
+
+A research question rarely fits one web search. Answering it means splitting it into parts, searching for each, reading the results, noticing what is missing and searching again. A single model that does all of this in one conversation fills its context with page text from every part of the question, and it can only follow one line of inquiry at a time.
+
+Anthropic described a different arrangement for its Research feature: a lead agent plans, several subagents search at the same time in their own contexts, and a separate agent handles citations~\cite{anthropic2025multiagent}. Advanced Research~\cite{advancedresearch} is an open implementation of that pattern. A Swarms blog post maps Anthropic's components to an earlier version that called the Swarms API~\cite{blogadvanced}; the version described here runs its agents in process. They are built with the Swarms framework~\cite{swarms}, and web search is Exa~\cite{exa}. The core is a small package: one module for the pipeline, one for the prompts, one for the schemas and one for usage accounting.
+
+This report explains the mechanism. It is for readers who want to run the system, change it, or judge whether its design suits their problem. It contains no evaluation results. Statements about behavior come from the source code of version 0.6.0, and examples that show model output illustrate the format; they are not recorded runs.
+
+\section{System overview}
+
+The system has three roles. Each is a prompt and a model setting, not a long-lived process. Table~\ref{tab:roles} introduces them, and the characters stand for the same roles in Figure~\ref{fig:arch}.
+
+\begin{table}[h]
+\centering\small
+\caption{The three roles. The models are examples, not the defaults; any model the Swarms framework supports can be used. In version 0.6.0 the lead researcher and the citation agent share one model setting, so within a run both use the same model.}
+\label{tab:roles}
+\begin{tabular}{@{}>{\centering\arraybackslash}m{1.35cm}>{\raggedright\arraybackslash}m{2.7cm}>{\raggedright\arraybackslash}m{2.7cm}>{\raggedright\arraybackslash}m{\dimexpr\linewidth-6.75cm-6\tabcolsep}@{}}
+\toprule
+ & Role & Example model & What it does\\
+\midrule
+\includegraphics[height=1.35cm]{researcher-lead} & \textcolor{lead}{\textbf{Lead researcher}} & Gemini 4 Neon & Judges the effort a question needs, writes one subtask per subagent, writes the report, and decides whether another round is worth it. It never searches.\\
+\includegraphics[height=1.35cm]{researcher-scout} & \textcolor{scout}{\textbf{Search subagent}} & Claude Opus 5.6 & Reads search results for one subtask, records findings with citations, and asks for narrower searches when something is missing.\\
+\includegraphics[height=1.35cm]{researcher-chemist} & \textcolor{chem}{\textbf{Citation agent}} & GPT-6.3 Astra & Tests each claim in the report against the text of the sources, then fixes, adds or removes citations.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Needspace{5\baselineskip}
+A run passes through four stages, shown in Figure~\ref{fig:arch}.
+
+\begin{enumerate}
+  \item \textbf{Plan.} The lead researcher reads the question and returns a JSON plan with one subtask per subagent.
+  \item \textbf{Search.} The controller starts one subagent per subtask, all in parallel. Each searches, reads and records findings for one or more search rounds.
+  \item \textbf{Report.} The lead researcher turns all findings into a report and appends a decision: are there gaps that would change the answer? If so, and if the round limit allows, the run returns to stage 1 to plan for those gaps only.
+  \item \textbf{Cite.} The citation agent checks the last report against the sources. The controller then builds the reference list from the numbers the checked report cites.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+  % 1. plan
+  \node[inner sep=0] (L) at (-1.6,0) {\includegraphics[height=1.75cm]{researcher-lead}};
+  \node[box=lead,right=2mm of L,text width=3.3cm] (plan) {\textbf{1. Plan}\\judge effort, write subtasks};
+  \node[data,left=9mm of L] (q) {Research\\question};
+  \draw[flow] (q) -- (L);
+  % 2. subagents
+  \foreach \i/\x/\n in {1/-4.4/1,2/0.6/2,3/5.6/N}{
+    \node[inner sep=0] (S\i) at (\x-1.35,-3.35) {\includegraphics[height=1.55cm]{researcher-scout}};
+    \node[box=scout,right=1mm of S\i,text width=1.95cm] (B\i) {\textbf{Subagent \n}\\search, read,\\record, refine};
+  }
+  \node[text=mute] at ($(B2.east)!0.5!(S3.west)$) {\large$\cdots$};
+  \coordinate (fan) at ($(plan.south)+(0,-.75)$);
+  \draw[line width=.8pt,draw=ink!80] (plan.south) -- (fan);
+  \foreach \i in {1,2,3} \draw[flow] (fan) -| (B\i.north);
+  \node[note,anchor=south west] at ($(fan)+(.75,0)$) {one subtask each, in parallel};
+  \node[text=scout,font=\sffamily\footnotesize\bfseries,anchor=south west] at (-6.4,-2.35) {2. Search};
+  % what the subagents leave behind
+  \node[data,minimum height=.95cm,minimum width=5.1cm,anchor=west] (fin) at (-6.1,-5.2) {\textbf{Findings}\\every fact ends with a source number};
+  \node[data,minimum height=.95cm,minimum width=7.8cm,anchor=west] (reg) at (-1.0,-5.2) {\textbf{Source registry}\\one number per page, shared by all subagents};
+  \foreach \i in {1,2,3} \draw[flow] (B\i.south) -- (B\i.south |- reg.north);
+  % 3. report
+  \node[inner sep=0] (L2) at (-4.6,-7.35) {\includegraphics[height=1.75cm]{researcher-lead}};
+  \node[box=lead,right=2mm of L2,text width=2.7cm] (rep) {\textbf{3. Report}\\write from findings, list gaps};
+  \draw[flow] (rep.north |- fin.south) -- node[note,right] {all findings} (rep.north);
+  % 4. cite
+  \node[inner sep=0] (C) at (1.9,-7.35) {\includegraphics[height=1.75cm]{researcher-chemist}};
+  \node[box=chem,right=2mm of C,text width=2.6cm] (cit) {\textbf{4. Cite}\\check every claim against its source};
+  \draw[flow] (rep) -- node[note,above] {no gaps} (C);
+  \draw[flow] (cit.north |- reg.south) -- node[note,right] {source text} (cit.north);
+  \node[data,below=6mm of cit] (out) {Report with references};
+  \draw[flow] (cit) -- (out);
+  % loop back
+  \draw[flow,draw=lead,dashed] (rep.south) -- ($(rep.south)+(0,-.65)$) -- ($(rep.south)+(-4.75,-.65)$)
+     |- ($(plan.north)+(0,.6)$) -- (plan.north);
+  \node[note,text=lead,anchor=north] at ($(rep.south)+(-1.6,-.7)$) {gaps: plan another round, up to \texttt{max\_loops}};
+\end{tikzpicture}
+\caption{One research run. Solid arrows are the path every run takes. The dashed arrow is taken only when the lead researcher reports gaps and the round limit has not been reached.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Code decides the order, models decide the content.} Agents are often built as models that call tools in a loop and choose each next step, as in ReAct~\cite{yao2022react}. Here the loop belongs to the controller. No agent is given a tool. A subagent that wants another search writes the query in its JSON reply, and the controller decides whether to run it. This gives up some flexibility. In exchange, the number of calls has a hard ceiling (Section~\ref{sec:size}), every step can be logged and priced in one place, and any model that can write JSON can fill any role.
+
+\section{Planning}
+
+\subsection{The subtask contract}
+
+The lead researcher's only job at this stage is to divide the question. Planning before acting is a known way to improve how models handle multi-step problems~\cite{wang2023plan}; here the plan is also the interface between agents. A subagent cannot ask the lead anything and never sees the original question, so each subtask has to carry everything it needs. 
+\Needspace{7\baselineskip}
+The prompt asks for four fields:
+
+\begin{itemize}
+  \item \code{objective}: one precise question, with a time frame when recency matters;
+  \item \code{search\_queries}: two or three queries, the first short and broad, then one more specific;
+  \item \code{output\_format}: what to return, such as a list of approvals with dates;
+  \item \code{boundaries}: what is out of scope, so two subagents do not cover the same ground.
+\end{itemize}
+
+\Needspace{11\baselineskip}
+\noindent A plan has this shape (illustrative, with one of its subtasks shown):
+
+\begin{lstlisting}
+{ "complexity": "comparison",
+  "strategy": "One subagent per storage technology, then one for deployment.",
+  "subtasks": [
+    { "objective": "What do lithium-ion grid systems cost per kWh as of this year?",
+      "search_queries": ["grid battery storage cost", "utility-scale lithium-ion cost per kWh"],
+      "output_format": "figures with units and the year they refer to",
+      "boundaries": "only lithium-ion cost, not pumped hydro or policy" } ] }
+\end{lstlisting}
+
+\subsection{Matching effort to the question}
+
+Without guidance, a lead agent can over-delegate; Anthropic reports early agents that started 50 subagents for simple queries~\cite{anthropic2025multiagent}. The prompt therefore states a scale. A \emph{simple} question gets one subagent, a \emph{comparison} gets two to four, and a \emph{complex} question may use as many as \code{max\_subagents}. The controller enforces the ceiling by cutting the list of subtasks at that number, whatever the plan says.
+
+\subsection{Letting the lead choose the settings}
+
+By default the search settings are fixed when the system is created. With \code{variant="auto"}, the planning prompt gains a step that asks the lead to pick them for each question. The controller moves any value outside its range to the nearest limit, and a missing or unreadable value leaves the current setting in place (Table~\ref{tab:auto}). Models, token limits and reasoning effort always stay as the user set them.
+
+\begin{table}[h]
+\centering\small
+\caption{Search settings. In the standard variant the user sets them. In the auto variant the lead researcher picks them in each plan, within the range shown. It sets the number of subagents through the number of subtasks it writes.}
+\label{tab:auto}
+\begin{tabularx}{\linewidth}{@{}lccY@{}}
+\toprule
+Setting & Default & Auto range & Meaning\\
+\midrule
+\code{max\_subagents} & 5 & 1--10 & Most subagents in one research round\\
+\code{max\_loops} & 1 & 1--3 & Most research rounds (plan, search, report)\\
+\code{worker\_search\_rounds} & 2 & 1--3 & Most search rounds for each subagent\\
+\code{exa\_search\_num\_results} & 5 & 1--10 & Results returned per search\\
+\code{exa\_search\_max\_characters} & 1500 & 500--3000 & Page-text characters kept per result\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{When the plan cannot be read}
+
+Models sometimes wrap JSON in a code fence or add a sentence around it. The parser first tries the contents of a fence, then the text from the first opening brace to the last closing one. If neither gives a plan with subtasks, the controller researches the whole question as a single subtask. The run gets narrower, but it does not stop.
+
+\section{Parallel search}
+
+\subsection{The subagent loop}
+
+Each subagent runs Algorithm~\ref{alg:sub} in its own thread. In a search round it sends up to three queries to Exa in parallel, adds the results to the shared registry, and makes one model call that reads the results and returns findings.
+
+\begin{algorithm}[h]
+\caption{One search subagent}
+\label{alg:sub}
+\small
+\begin{algorithmic}[1]
+\Require subtask $t$, shared registry $G$, search rounds $R$
+\State $Q \gets$ the subtask's queries;\enspace $\mathit{seen} \gets [\,]$;\enspace $S \gets [\,]$;\enspace $F \gets$ empty findings
+\For{$r = 1$ \textbf{to} $R$}
+  \State $Q \gets$ first 3 queries in $Q$ that are not in $\mathit{seen}$
+  \If{$Q$ is empty} \textbf{break} \EndIf
+  \State add $Q$ to $\mathit{seen}$
+  \State $\mathit{results} \gets$ search Exa for every query in $Q$, in parallel
+  \State add to $S$ the number $G$ assigns to each result \Comment{no duplicates}
+  \State $F \gets \textsc{Model}(t,\ r,\ \mathit{seen},\ F,\ \text{text of the sources in } S)$
+  \If{$F$ is empty \textbf{and} $S$ is not} ask the model once more \EndIf
+  \State $Q \gets F.\mathit{follow\_up\_queries}$
+  \If{$F.\mathit{coverage} = \text{``comprehensive''}$} \textbf{break} \EndIf
+\EndFor
+\State \Return $F$, $S$, $\mathit{seen}$ and usage
+\end{algorithmic}
+\end{algorithm}
+
+There are three ways out of the loop: the model reports comprehensive coverage, it asks for no new queries, or the rounds run out. A repeated query is dropped before it reaches Exa, so a subagent cannot spend a round on a search it already ran. The comparison is exact, so a reworded query still counts as new.
+
+\subsection{What a search returns}
+
+A search is one POST request to Exa's \code{/search} endpoint~\cite{exadocs}. It asks for the page text, cut to a set number of characters, and up to two highlights per page of three sentences each. This saves a separate fetch step, because the text the subagent reads arrives with the search results.
+
+\Needspace{6\baselineskip}
+Each source appears in the prompt in the same layout:
+
+\begin{lstlisting}
+[3] Page title (2026-03-14)
+URL: https://example.org/page
+Highlights: Passages Exa selected from the page.
+Text: The first characters of the page text, up to the configured limit.
+\end{lstlisting}
+
+\subsection{What a subagent returns}
+
+The reply is one JSON object. It holds a dense summary (\code{findings}), a list of single facts (\code{key\_facts}), any disagreement between sources (\code{conflicts}), the searches still needed (\code{follow\_up\_queries}), a confidence between 0 and 1, and a coverage label. The prompt sets three rules for the content. Only facts that a result states may be recorded. Every fact ends with the number of its source. Primary documents, official bodies and peer-reviewed work are preferred over content farms and undated pages, even when they rank lower in the results.
+
+The model call in each round includes the findings from the round before and the text of \emph{all} the subagent's sources so far. The model rewrites its findings with the full evidence in view rather than appending to them. The cost is a prompt that grows with each round.
+
+If the reply is not JSON, its text is kept as the findings and no follow-up searches run. If the reply is empty although sources were found, which usually means the answer was cut off, the controller asks once more.
+
+\section{One number per source}
+\label{sec:registry}
+
+Citations are easy to lose in a multi-agent system. If each subagent numbered its own sources, every merge would need renumbering. Advanced Research avoids the problem with a registry that all subagents share. The registry is a list of sources and a map from URL to position, guarded by a lock. Adding a URL for the first time appends the page and returns its position. Adding it again returns the number it already has. Figure~\ref{fig:cite} follows one number through a run.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5.5mm]
+  \node[data,text width=2.05cm,minimum height=1.45cm] (a) {\textbf{Page found}\\Exa result with URL and text};
+  \node[data,text width=2.05cm,minimum height=1.45cm,right=of a] (b) {\textbf{Numbered}\\registry returns \textbf{[3]}};
+  \node[box=scout,text width=2.05cm,minimum height=1.45cm,right=of b] (c) {\textbf{Finding}\\``Claim A \textbf{[3]}''};
+  \node[box=lead,text width=2.05cm,minimum height=1.45cm,right=of c] (d) {\textbf{Report}\\keeps \textbf{[3]} beside claim A};
+  \node[box=chem,text width=2.05cm,minimum height=1.45cm,right=of d] (e) {\textbf{Check}\\claim A against the text of \textbf{[3]}};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[flow] (\x) -- (\y);
+  \node[data,below=7mm of e,text width=2.05cm] (f) {\textbf{Reference}\\{}[3] title, URL};
+  \draw[flow] (e) -- (f);
+  \draw[flow,draw=mute,densely dotted] (b.south) |- node[note,pos=.75,above] {the number resolves to the same stored page every time} (f.west);
+\end{tikzpicture}
+\caption{The life of one citation. Code assigns the number when the page is found, and it never changes. Models only copy it, and code turns it back into a reference.}
+\label{fig:cite}
+\end{figure}
+
+This has three consequences. When two subagents find the same page, they cite the same number without knowing about each other. Numbers carry over between research rounds, because the registry lives as long as the run. And the reference list is built without a model: code resolves each bracketed number to a stored page. A model can still cite the wrong number, but the list cannot contain an address that no search returned.
+
+Numbers are assigned in the order results arrive. Since subagents run in parallel, the same page can get a different number in a different run. The numbers are stable within a run, not across runs.
+
+\Needspace{8\baselineskip}
+\section{Report, gaps and citations}
+
+\subsection{Writing the report}
+
+The lead researcher receives the question and the findings of every subagent, and writes in Markdown. The prompt asks for a direct answer in the first paragraph, a body organized by theme rather than by subagent, and a closing section on limitations. It asks for about 600 to 1,000 words. Each citation must stay beside the claim it supports, and no fact may appear that a finding does not support. Conflicts have to be stated, along with which evidence is stronger.
+
+The lead sees findings, not page text. This keeps the prompt short, which matters because models use long contexts unevenly~\cite{liu2023lost}. It also means the lead cannot notice that a subagent misread a page. Only the citation agent, which does see source text, can catch that.
+
+\subsection{Deciding on another round}
+
+After the report, the same reply ends with a fenced JSON block:
+
+\begin{lstlisting}
+{"needs_more_research": true, "gaps": ["What do independent field tests report?"]}
+\end{lstlisting}
+
+The controller takes the last such block in the reply and removes it from the report. Another round starts only if the flag is true, at least one gap is listed, and the number of rounds is below \code{max\_loops}. The prompt sets a high bar: a gap counts only if filling it would change the answer. If the block is missing or cannot be read, the run treats the report as finished.
+
+In the next round, the planning prompt contains the previous report and the gaps, and asks for subtasks that cover only the gaps. The next report is then written from the findings of \emph{all} rounds, together with the previous report, which the lead is told to extend rather than repeat.
+
+\subsection{The citation pass}
+
+The citation agent runs once, after the last round. Its prompt holds the report and the stored text of every source cited in the report or in any finding. Including the sources cited only in findings gives the agent somewhere to look when the report cites the wrong page. For each claim it may
+
+\begin{itemize}
+  \item keep a citation that the source text supports;
+  \item replace the number when another listed source supports the claim;
+  \item add a citation to a supported claim that has none;
+  \item soften or remove a claim that no listed source supports.
+\end{itemize}
+
+It may not change the structure or the conclusions beyond what the citations require. The pass is a separate call with its own prompt, so the call that checks the text is not the call that wrote it. The idea is close to work on revising generated text against retrieved evidence~\cite{gao2022rarr}, although here the evidence is what the subagents already collected and no new search takes place.
+
+The last step uses no model. The controller scans the checked report for bracketed numbers, looks each one up in the registry, and writes the reference list in numerical order. A number with no entry in the registry is left out of the list.
+
+\section{Execution model}
+
+\subsection{What each call can see}
+
+Every model call builds a new agent with no memory, no saved state and no history. Its whole context is the system prompt and one task string, plus an image if the user gave one for planning. This makes the flow of information explicit, and Table~\ref{tab:sees} lists all of it.
+
+\begin{table}[h]
+\centering\small
+\caption{The input of each kind of model call. All but the citation call also receive today's date.}
+\label{tab:sees}
+\begin{tabularx}{\linewidth}{@{}l>{\hsize=1.15\hsize}Y>{\hsize=.85\hsize}Y@{}}
+\toprule
+Call & Sees & Does not see\\
+\midrule
+\textcolor{lead}{\textbf{Plan}} & The question and an optional image. In later rounds, also the previous report and its gaps & Findings, source text\\
+\textcolor{scout}{\textbf{Search round}} & Its own subtask, the queries it has run, its previous findings, and the text of its own sources & The original question, other subtasks, other subagents' findings\\
+\textcolor{lead}{\textbf{Report}} & The question, all findings, key facts and conflicts, any subagent failures, and the previous report & Source text, confidence scores\\
+\textcolor{chem}{\textbf{Citation}} & The report, and the text of sources cited in it or in any finding & The question, the plan, uncited sources\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Concurrency}
+
+The system uses two levels of thread pools (Figure~\ref{fig:time}). The outer pool runs the subagents, and each subagent opens an inner pool for the searches of one round. With the defaults, at most five subagents and fifteen searches are active at once. Threads suit this workload because it consists mostly of waiting for network responses.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  bar/.style={draw=#1,fill=#1bg,line width=.6pt,minimum height=.5cm,inner sep=0,text=ink,font=\sffamily\scriptsize,anchor=west},
+  ex/.style={draw=mute!60,fill=white,line width=.5pt,minimum height=.5cm,minimum width=.55cm,inner sep=0,anchor=west,font=\sffamily\scriptsize}]
+  \foreach \y/\t in {0/Lead researcher,-.75/Subagent 1,-1.5/Subagent 2,-2.25/Subagent 3,-3/Citation agent}{
+    \node[anchor=east,text=ink] at (-.15,\y) {\t};
+    \draw[mute!25] (0,\y) -- (12.6,\y);}
+  \node[bar=lead,minimum width=1.7cm] at (0,0) {plan};
+  \foreach \y/\w in {-.75/1.3,-1.5/1.0,-2.25/1.6}{
+    \node[ex] at (1.85,\y) {Exa};
+    \node[bar=scout,minimum width=\w cm] at (2.4,\y) {read};}
+  \node[ex] at (3.7,-.75) {Exa}; \node[bar=scout,minimum width=1.9cm] at (4.25,-.75) {read};
+  \node[ex] at (4.0,-2.25) {Exa}; \node[bar=scout,minimum width=1.2cm] at (4.55,-2.25) {read};
+  \draw[ink!70,densely dashed] (6.25,.4) -- (6.25,-2.65);
+  \node[note] at (6.25,.6) {all subagents done};
+  \node[bar=lead,minimum width=2.5cm] at (6.4,0) {report + decision};
+  \node[bar=chem,minimum width=2.3cm] at (9.05,-3) {check citations};
+  \node[ex,minimum width=1.2cm] at (11.4,-3) {references};
+  \foreach \a/\b/\t in {0/1.75/plan,1.8/6.2/search,6.35/8.95/report,9.0/11.35/citations,11.4/12.6/references}{
+    \draw[vest,line width=.8pt] (\a+.03,-3.6) -- (\b-.03,-3.6);
+    \node[text=vest,font=\ttfamily\scriptsize] at ({(\a+\b)/2},-3.85) {\t};}
+  \node[anchor=east,text=vest] at (-.15,-3.6) {Stream stage};
+\end{tikzpicture}
+\caption{The schedule of a run with one research round and three subagents. Widths are schematic, not measured. Subagent 2 finishes after one search round. The report waits for the slowest subagent. The bottom row gives the stage name attached to streaming events.}
+\label{fig:time}
+\end{figure}
+
+Rounds are synchronous: the lead waits for every subagent before it writes. Anthropic describes the same simplification in its own system~\cite{anthropic2025multiagent}. It makes coordination simple, because subagents share nothing but the registry, and it means one slow subagent delays the report.
+
+\subsection{Failure handling}
+
+A run makes many network calls, so some will fail. The aim is to contain a failure in the smallest unit around it (Table~\ref{tab:fail}). Only the plan and report calls have no fallback for a failed call, because the run cannot return anything useful without them. Multi-agent systems also fail through poor design, misaligned agents and weak verification~\cite{cemri2025fail}; the subtask contract and the citation pass are meant to reduce those.
+
+\begin{table}[h]
+\centering\small
+\caption{What happens when a step fails.}
+\label{tab:fail}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=.8\hsize}Y>{\hsize=1.2\hsize}Y@{}}
+\toprule
+Failure & Response\\
+\midrule
+Exa connection error, 429, 500, 502, 503 or 504 & Up to three attempts, waiting 2 and then 4 seconds. After that, the subagent fails\\
+Any other Exa error status & The subagent fails at once\\
+Model call error & Retried by the model backend. After that, the call fails\\
+Subagent fails & Its error is stored, the other subagents continue, and the report prompt says which subtask failed\\
+Plan is unusable & The whole question becomes one subtask\\
+Decision block is unreadable & The report is treated as finished\\
+Citation call fails or returns nothing & The report keeps the citations it had\\
+Plan or report call fails & The run raises \code{ResearchAPIError}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Streaming}
+
+A caller can pass a function that receives events while the run is underway. Each event is a dictionary with a \code{stage}, an \code{agent\_name} and a \code{token}. The plan, the report and the citation pass arrive piece by piece as the model writes them. Subagents do not stream; each sends one line when it finishes or fails. A lock delivers events one at a time. When a citation pass runs, the text of the \code{citations} and \code{references} stages together forms the final report, after any reasoning the model exposes.
+
+\section{The size and cost of a run}
+\label{sec:size}
+
+Because code owns the loops, the work in a run is bounded before it starts. Let $L$ be the number of research rounds, $N$ the most subagents per round, $R$ the search rounds per subagent, $K$ the results per search and $C$ the characters kept per result. Each research round makes one plan call, one report call and at most $NR$ subagent calls, and one citation call ends the run. With at most three queries in each search round:
+\begin{align}
+  \text{agent calls} &\le L\,(2 + NR) + 1, \label{eq:calls}\\
+  \text{searches} &\le 3LNR, \label{eq:searches}\\
+  \text{page text in one subagent prompt} &\le 3RKC \text{ characters}. \label{eq:chars}
+\end{align}
+If every subagent reply came back empty and was asked for again, $NR$ in~\eqref{eq:calls} would become $2NR$. Retries inside the model backend and repeated Exa requests are not counted, and highlights come on top of~\eqref{eq:chars}. Table~\ref{tab:bounds} evaluates the bounds. We checked them by running the controller with stand-ins for the models and the search that always ask for more; it reached but never exceeded these values.
+
+\begin{table}[h]
+\centering\small
+\caption{Upper bounds on one run. These are ceilings set by the control flow, not typical values.}
+\label{tab:bounds}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Default settings & Auto variant, all at maximum\\
+ & {\footnotesize$L{=}1,\,N{=}5,\,R{=}2$} & {\footnotesize$L{=}3,\,N{=}10,\,R{=}3$}\\
+ & {\footnotesize$K{=}5,\,C{=}1500$} & {\footnotesize$K{=}10,\,C{=}3000$}\\
+\midrule
+Agent calls & 13 & 97\\
+Agent calls if every subagent reply is retried & 23 & 187\\
+Searches & 30 & 270\\
+Page text in one subagent prompt (characters) & 45,000 & 270,000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Accounting.} Each subagent keeps its own usage record, which is merged into the run's record when the search stage ends. A model call with $n_{\text{in}}$ input tokens, of which $n_{\text{cache}}$ were read from the provider's cache, and $n_{\text{out}}$ output tokens is priced at
+\begin{equation}
+  (n_{\text{in}} - n_{\text{cache}})\,p_{\text{in}} + n_{\text{cache}}\,p_{\text{cache}} + n_{\text{out}}\,p_{\text{out}},
+\end{equation}
+with prices from the model backend's price list. The backend is LiteLLM~\cite{litellm} unless RouteHub is installed. A search is priced from a table of Exa's rates held in the package. Both are estimates: a model missing from the price list counts as zero, and the Exa table has to be updated by hand when prices change. \code{get\_usage()} returns the totals and a record of every call with its agent, model and stage.
+
+\section{Using the system}
+
+The interface is one class. The lead and the subagents can use models from different providers.
+
+\begin{lstlisting}[language=Python]
+from advanced_research import AdvancedResearch, AdvancedResearchAdditionalConfig
+
+research = AdvancedResearch(
+    director_model_name="gemini/gemini-4-neon",  # plan, report and citation pass
+    worker_model_name="claude-opus-5-6",         # search subagents
+    max_loops=2,                                 # at most two research rounds
+    config=AdvancedResearchAdditionalConfig(max_subagents=4, worker_search_rounds=2),
+)
+report = research.run("Compare the main approaches to grid-scale energy storage")
+usage  = research.get_usage()                    # tokens, searches and estimated cost
+\end{lstlisting}
+
+\code{run()} returns the final report by default. Other output types return the message history, which holds the question, each plan, each subagent's findings and the final report, as a list, JSON or plain text. With \code{export\_on=True}, the history, all sources and the usage record are also written to a JSON file. \code{step()} runs a single research round and returns the plan, the report and the gaps, so a person or another program can edit the gaps before the next round. \code{batched\_run()} takes a list of questions and runs them one after another. Pydantic models describe the inputs and outputs, so exported data can be validated when it is loaded.
+
+\paragraph{Hosted version.} The Swarms API offers the same pipeline as a service~\cite{docsadvanced}. A POST request to \code{/v1/advanced-research/completions} starts a background job and returns its id, and a GET request with that id returns the status and, once the job ends, the report, sources and usage. With \code{stream} set, the request returns server-sent events that carry the same five stage names as the library. The service fixes the models and allows at most five subagents per round. The documentation index lists the other endpoints~\cite{docsindex}, and a companion guide builds a smaller research pipeline from them, with a planner, parallel searchers, a synthesizer and a critic~\cite{blogdeep}.
+
+\section{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{Checks cover excerpts.} The citation agent reads the stored excerpt of each page, 1,500 characters by default plus highlights, not the whole page. Support that appears later in the page looks like missing support.
+  \item \textbf{The checker is a model.} The citation pass can miss a wrong citation or remove a right one. An audit of generative search engines found that fluent answers often contain unsupported statements and inaccurate citations~\cite{liu2023verif}, so cited text still needs a reader's judgment. A number that matches no source is left out of the reference list but can remain in the text.
+  \item \textbf{One late failure loses a subagent.} If a follow-up search fails after its retries, the findings from that subagent's earlier rounds are discarded, and their cost is missing from the usage record.
+  \item \textbf{Web text enters prompts unfiltered.} A page can contain instructions aimed at the model, an attack known as indirect prompt injection~\cite{greshake2023injection}. Agents have no tools, so injected text cannot trigger actions directly, but it can distort findings or steer follow-up queries.
+  \item \textbf{Sources are matched by exact URL.} Two addresses for the same article count as two sources, which can make one piece of evidence look like two.
+  \item \textbf{No resumption.} State is held in memory. A run that is interrupted, or whose report call fails, starts again from the beginning.
+  \item \textbf{Batches share an export file.} The file is named after the session, and a batch is one session, so each question's export replaces the one before it.
+\end{itemize}
+
+\section{Related work}
+
+The architecture follows Anthropic's description of its Research system~\cite{anthropic2025multiagent}, including the effort scale, the detailed subtask and the separate citation agent. The main difference is who drives the search. Anthropic's subagents call tools in their own loops, and its lead saves the plan to memory. Here the controller runs every search and every call is stateless.
+
+\paragraph{Retrieval.} Retrieval-augmented generation conditions an answer on passages retrieved for the input~\cite{lewis2020rag}. Later work makes retrieval part of the reasoning. DSP composes a language model and a retriever in multi-step programs~\cite{khattab2022dsp}, Self-RAG trains a model to decide when to retrieve and to critique its own output~\cite{asai2023selfrag}, and a survey covers systems that give retrieval to agents~\cite{singh2025agentic}. Advanced Research also retrieves repeatedly, with queries that depend on earlier results, but it uses models as they are and keeps the retrieval logic in code. STORM researches a topic before writing, using simulated conversations from different perspectives to find questions~\cite{shao2024storm}, where our lead writes the questions directly.
+
+\paragraph{Multi-agent systems.} A survey reviews how language-model agents are profiled, how they communicate and where they are used~\cite{guo2024survey}. CAMEL studies cooperation through role-playing~\cite{li2023camel}, MetaGPT encodes standard operating procedures into agent roles~\cite{hong2023metagpt}, and AutoGen offers general conversation patterns~\cite{wu2023autogen}. The pattern here is narrower: a fixed pipeline in which agents never talk to each other and pass results only through the controller.
+
+\paragraph{Citations and checking.} WebGPT fine-tuned a model to browse the web and collect references for its answers~\cite{nakano2021webgpt}, and GopherCite trained one to support answers with verified quotes~\cite{menick2022quotes}. ALCE frames the general problem of generating text with citations~\cite{gao2023alce}. Chain-of-Verification has a model draft an answer, plan questions that check it, and revise~\cite{dhuliawala2023cove}. Our citation pass shares that draft-then-check structure, but checks against stored source text rather than the model's own answers.
+
+\section{Conclusion}
+
+Advanced Research turns a question into a cited report with three roles and four stages. The parts that need judgment, such as dividing a question, reading sources and weighing evidence, go to models. The parts that need to be predictable, such as ordering, limits, numbering, references and accounting, stay in code. That split lets a reader trace a sentence in the report to a number, the number to a stored page, and the page to its address on the web.
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}\raggedright\interlinepenalty=10000
+\bibitem{anthropic2025multiagent} J.~Hadfield, B.~Zhang, K.~Lien, F.~Scholz, J.~Fox, and D.~Ford. How we built our multi-agent research system. Anthropic Engineering Blog, 2025. \url{https://www.anthropic.com/engineering/multi-agent-research-system}
+\bibitem{advancedresearch} Swarms. AdvancedResearch: source code and documentation, 2025. \url{https://github.com/The-Swarm-Corporation/AdvancedResearch}
+\bibitem{blogadvanced} K.~Gomez. AdvancedResearch: An open-source implementation of Anthropic's multi-agent research system. Swarms Blog, 2026. \url{https://www.swarms.ai/blog/advanced-research-anthropic-multi-agent-research-system}
+\bibitem{swarms} K.~Gomez. Swarms: an open-source multi-agent framework, 2023. \url{https://github.com/kyegomez/swarms}
+\bibitem{exa} Exa. Web search API. \url{https://exa.ai}
+\bibitem{yao2022react} S.~Yao, J.~Zhao, D.~Yu, N.~Du, I.~Shafran, K.~Narasimhan, and Y.~Cao. ReAct: Synergizing reasoning and acting in language models. arXiv:2210.03629, 2022.
+\bibitem{wang2023plan} L.~Wang, W.~Xu, Y.~Lan, Z.~Hu, Y.~Lan, R.~K.-W. Lee, and E.-P. Lim. Plan-and-solve prompting: Improving zero-shot chain-of-thought reasoning by large language models. arXiv:2305.04091, 2023.
+\bibitem{exadocs} Exa. Search. Exa API reference. \url{https://exa.ai/docs/reference/search}
+\bibitem{liu2023lost} N.~F. Liu, K.~Lin, J.~Hewitt, A.~Paranjape, M.~Bevilacqua, F.~Petroni, and P.~Liang. Lost in the middle: How language models use long contexts. arXiv:2307.03172, 2023.
+\bibitem{gao2022rarr} L.~Gao, Z.~Dai, P.~Pasupat, A.~Chen, A.~T. Chaganty, et~al. RARR: Researching and revising what language models say, using language models. arXiv:2210.08726, 2022.
+\bibitem{cemri2025fail} M.~Cemri, M.~Z. Pan, S.~Yang, L.~A. Agrawal, B.~Chopra, et~al. Why do multi-agent LLM systems fail? arXiv:2503.13657, 2025.
+\bibitem{litellm} LiteLLM. Documentation. \url{https://docs.litellm.ai/docs/}
+\bibitem{docsadvanced} Swarms. Advanced Research. Swarms API documentation, 2026. \url{https://docs.swarms.ai/docs/documentation/capabilities/advanced-research}
+\bibitem{docsindex} Swarms. Swarms API documentation index, 2026. \url{https://docs.swarms.ai/llms.txt}
+\bibitem{blogdeep} K.~Gomez. Build your own deep research API with multi-agent swarms. Swarms Blog, 2026. \url{https://www.swarms.ai/blog/build-deep-research-api-multi-agent}
+\bibitem{liu2023verif} N.~F. Liu, T.~Zhang, and P.~Liang. Evaluating verifiability in generative search engines. arXiv:2304.09848, 2023.
+\bibitem{greshake2023injection} K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz. Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection. arXiv:2302.12173, 2023.
+\bibitem{lewis2020rag} P.~Lewis, E.~Perez, A.~Piktus, F.~Petroni, V.~Karpukhin, et~al. Retrieval-augmented generation for knowledge-intensive NLP tasks. arXiv:2005.11401, 2020.
+\bibitem{khattab2022dsp} O.~Khattab, K.~Santhanam, X.~L. Li, D.~Hall, P.~Liang, C.~Potts, and M.~Zaharia. Demonstrate-Search-Predict: Composing retrieval and language models for knowledge-intensive NLP. arXiv:2212.14024, 2022.
+\bibitem{asai2023selfrag} A.~Asai, Z.~Wu, Y.~Wang, A.~Sil, and H.~Hajishirzi. Self-RAG: Learning to retrieve, generate, and critique through self-reflection. arXiv:2310.11511, 2023.
+\bibitem{singh2025agentic} A.~Singh, A.~Ehtesham, S.~Kumar, T.~Talaei Khoei, and A.~V. Vasilakos. Agentic retrieval-augmented generation: A survey on agentic RAG. arXiv:2501.09136, 2025.
+\bibitem{shao2024storm} Y.~Shao, Y.~Jiang, T.~A. Kanell, P.~Xu, O.~Khattab, and M.~S. Lam. Assisting in writing Wikipedia-like articles from scratch with large language models. arXiv:2402.14207, 2024.
+\bibitem{guo2024survey} T.~Guo, X.~Chen, Y.~Wang, R.~Chang, S.~Pei, et~al. Large language model based multi-agents: A survey of progress and challenges. arXiv:2402.01680, 2024.
+\bibitem{li2023camel} G.~Li, H.~A. A.~K. Hammoud, H.~Itani, D.~Khizbullin, and B.~Ghanem. CAMEL: Communicative agents for ``mind'' exploration of large language model society. arXiv:2303.17760, 2023.
+\bibitem{hong2023metagpt} S.~Hong, M.~Zhuge, J.~Chen, X.~Zheng, Y.~Cheng, et~al. MetaGPT: Meta programming for a multi-agent collaborative framework. arXiv:2308.00352, 2023.
+\bibitem{wu2023autogen} Q.~Wu, G.~Bansal, J.~Zhang, Y.~Wu, B.~Li, et~al. AutoGen: Enabling next-gen LLM applications via multi-agent conversation. arXiv:2308.08155, 2023.
+\bibitem{nakano2021webgpt} R.~Nakano, J.~Hilton, S.~Balaji, J.~Wu, L.~Ouyang, et~al. WebGPT: Browser-assisted question-answering with human feedback. arXiv:2112.09332, 2021.
+\bibitem{menick2022quotes} J.~Menick, M.~Trebacz, V.~Mikulik, J.~Aslanides, F.~Song, et~al. Teaching language models to support answers with verified quotes. arXiv:2203.11147, 2022.
+\bibitem{gao2023alce} T.~Gao, H.~Yen, J.~Yu, and D.~Chen. Enabling large language models to generate text with citations. arXiv:2305.14627, 2023.
+\bibitem{dhuliawala2023cove} S.~Dhuliawala, M.~Komeili, J.~Xu, R.~Raileanu, X.~Li, A.~Celikyilmaz, and J.~Weston. Chain-of-verification reduces hallucination in large language models. arXiv:2309.11495, 2023.
+\end{thebibliography}
+
+\end{document}
