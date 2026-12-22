@@ -162,10 +162,8 @@ For the full reference, examples, and advanced usage:
 | **Streaming** | Receive the plan, report and citations as server-sent events | [Streaming →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#streaming-sse) |
 | **Get the Result** | `GET /v1/advanced-research/completions/{job_id}` | [Fetch or Wait →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#fetch-or-wait-for-the-result) |
 | **Python Example** | Start a job, wait for it and print the report | [Python Example →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#python-example) |
-| **Pricing** | What a run costs, by tokens and searches | [Pricing →](https://docs.swarms.ai/docs/documentation/capabilities/advanced-research#pricing) |
 | **Past Jobs** | Look up a finished job by its id | [Job Lookup →](https://docs.swarms.ai/docs/documentation/capabilities/job_lookup) |
-| **Other Architectures** | The other multi-agent systems on the API | [Architectures →](https://docs.swarms.ai/docs/documentation/multi-agent/available-architectures) |
-| **Docs for Agents** | Give a coding agent the docs through MCP or `llms.txt` | [Docs MCP →](https://docs.swarms.ai/docs/documentation/clients/swarms-docs-mcp) |
+
 
 ## Examples
 
